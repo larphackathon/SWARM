@@ -1,0 +1,6 @@
+# Only the public website is ever uploaded, never SWARM's source or local data.
+/*
+!/website
+!/vercel.json
+# An old picture that no page uses.
+/website/mission.png

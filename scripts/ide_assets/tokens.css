@@ -1,0 +1,77 @@
+/* SWARM design tokens. The app and the website both use this file, so they cannot drift apart.
+   Edit it here. scripts/build_site_docs.py copies it to website/, and tests/test_site.py fails when the copy is old. */
+@font-face { font-family: "Plus Jakarta Sans"; src: url(plus-jakarta-sans.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+:root {
+  color-scheme: dark;
+  /* One violet hue. Only lightness and transparency change. */
+  --void-0: #030206;                               /* the canvas */
+  --void-1: #080510;                               /* wells: inputs, logs, tracks */
+  --aura-core: rgba(146, 98, 242, .14);
+  --aura-halo: rgba(192, 164, 252, .06);
+  --glass-tier-1: rgba(18, 11, 32, .56);           /* sidebar and large shells */
+  --glass-tier-2: rgba(29, 18, 50, .46);           /* cards */
+  --glass-tier-3: rgba(46, 30, 78, .38);           /* capsules, hovered rows */
+  --glass-pill-rest: rgba(176, 148, 244, .10);
+  --glass-pill-hover: rgba(192, 168, 250, .18);
+  --glass-pill-active: linear-gradient(160deg, rgba(214, 196, 255, .28) 0%, rgba(138, 102, 222, .16) 100%);
+  --rim-top: rgba(238, 228, 255, .20);
+  --rim-mid: rgba(176, 148, 244, .08);
+  --rim-bottom: rgba(255, 255, 255, .02);
+  --text-1: #f4efff;
+  --text-2: rgba(218, 204, 250, .66);
+  --text-3: rgba(186, 166, 234, .40);              /* disabled words and quiet marks only: too faint to read at length */
+  --text-3-read: rgba(196, 178, 240, .80);         /* times, labels and hints, 4.5:1 on every surface, also under the pointer's light */
+  --shade-indicator-bright: #c8b2fa;
+  --shade-indicator-dim: rgba(176, 148, 244, .24);
+  --light: 226, 210, 255; --light-rim: 244, 236, 255; --lit-fill: .14; --lit-rim: .38; /* the light under the pointer */
+  --sheen: inset 0 1px 0 0 rgba(255, 255, 255, .12);
+  /* What the parts below call them */
+  --side: var(--void-1);
+  --page: #0a0614;                                 /* under text that slides over other text */
+  --raised: var(--glass-tier-2);
+  --over: rgba(24, 15, 42, .90);                   /* menus, dialogs, messages, drawer */
+  --hover: rgba(186, 160, 248, .08);
+  --active: rgba(186, 160, 248, .14);
+  --selected: rgba(192, 168, 250, .16);
+  --line: rgba(176, 148, 244, .10);
+  --edge: rgba(176, 148, 244, .24);
+  --field: rgba(176, 148, 244, .54);
+  --text: var(--text-1); --soft: rgba(218, 204, 250, .80); --muted: var(--text-3-read); --disabled: var(--text-3);
+  --accent: var(--shade-indicator-bright); --focus: var(--shade-indicator-bright); --link: #d6c7fb; --mind: var(--shade-indicator-bright);
+  /* States differ by shape and brightness, never by hue. See .st below. */
+  --ok: #a78fe0; --run: #c8b2fa; --warn: #dccffc; --err: #f4efff;
+  --veil: rgba(3, 2, 6, .62);
+  --shadow: var(--sheen), 0 24px 60px -18px rgba(0, 0, 0, .72);
+  --blur: blur(24px) saturate(125%);
+  --font: "Plus Jakarta Sans", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --display: var(--font);
+  --mono: "JetBrains Mono", "Cascadia Mono", Consolas, ui-monospace, monospace;
+  --t-title: 20px; --t-head: 15px; --t-body: 14px; --t-small: 13px; --t-tiny: 12px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 32px;
+  --r1: 10px; --r2: 14px; --r3: 20px; --r4: 26px; --pill: 9999px; /* small rows, rows, cards, shells, buttons */
+  --control: 36px;        /* height of buttons and inputs */
+  --control-sm: 28px;
+  --row: 10px;            /* space above and below the text of a table row */
+  --gutter: 24px;         /* inside a shell */
+  --outer: 24px; --gap: 16px; /* around the window, between the large parts */
+  --sidebar: 236px;
+  --wide: 1680px;         /* a page never gets wider than this */
+  --fast: 120ms; --slow: 220ms; --glide: 320ms; --state: 400ms; /* hover, panel, sliding mark, a change of state */
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
+[data-theme="light"] {
+  color-scheme: light;
+  --void-0: #efebf9; --void-1: rgba(255, 255, 255, .72); --aura-core: rgba(146, 98, 242, .20); --aura-halo: rgba(192, 164, 252, .22);
+  --glass-tier-1: rgba(255, 255, 255, .46); --glass-tier-2: rgba(255, 255, 255, .58); --glass-tier-3: rgba(255, 255, 255, .84);
+  --glass-pill-rest: rgba(88, 52, 160, .08); --glass-pill-hover: rgba(88, 52, 160, .14);
+  --glass-pill-active: linear-gradient(160deg, rgba(150, 112, 232, .34) 0%, rgba(120, 80, 210, .24) 100%);
+  --rim-top: rgba(255, 255, 255, .95); --rim-mid: rgba(110, 80, 180, .18); --rim-bottom: rgba(110, 80, 180, .12);
+  --text-1: #1d1230; --text-2: rgba(45, 28, 80, .84); --text-3: rgba(62, 42, 106, .50); --text-3-read: rgba(52, 34, 92, .78);
+  --shade-indicator-bright: #6a45bd; --shade-indicator-dim: rgba(106, 69, 189, .28);
+  --light: 255, 255, 255; --light-rim: 150, 112, 232; --lit-fill: .55; --lit-rim: .60; --sheen: inset 0 1px 0 0 rgba(255, 255, 255, .8);
+  --page: #f4f0fc; --over: rgba(250, 248, 255, .95); --hover: rgba(106, 69, 189, .07); --active: rgba(106, 69, 189, .13); --selected: rgba(106, 69, 189, .13);
+  --line: rgba(88, 52, 160, .12); --edge: rgba(88, 52, 160, .24); --field: rgba(88, 52, 160, .56); --soft: rgba(45, 28, 80, .88); --link: #5a37aa;
+  --ok: #8465cf; --run: #6a45bd; --warn: #5333a0; --err: #2a1650;
+  --veil: rgba(48, 32, 84, .30); --shadow: var(--sheen), 0 24px 60px -22px rgba(62, 36, 120, .34);
+}

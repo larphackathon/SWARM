@@ -1,0 +1,10 @@
+# Same line endings on every system, so file hashes match.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+*.webp binary
+*.zip binary
+*.cmd text eol=crlf
+
+# Kept out of every ZIP that people download.
+tools export-ignore

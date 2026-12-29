@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SWARM: an AI workforce that runs on your PC</title>
+  <meta name="description" content="Write in a chat, and one AI answers. It does small jobs at once, and builds bigger things on your own PC when you say yes.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preload" href="plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="aura"></div><div class="grain"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="index.html"><img src="icon.svg" alt="" width="28" height="28">SWARM</a><nav class="parts" aria-label="Parts of this website"><a href="index.html" aria-current="true">Introduction</a><a href="app/index.html">Preview</a></nav>
+  <nav aria-label="Main"><a href="#mission">A mission</a><a href="#how">How it works</a><a href="#download">Get started</a><a href="#accounts">Accounts</a><a href="#security">Security</a><a href="#pricing">Pricing</a><a href="releases.html">Releases</a><a href="docs/using-swarm.html">Guides</a></nav>
+  <a class="button small" href="#download">Download</a></header>
+<main id="main">
+  <div class="wrap hero">
+    <div>
+      <h1>An AI workforce that builds software on your own PC</h1>
+      <p>Write in a chat, and one AI answers: the lead. It does small jobs at once, and builds bigger things when you say yes. Another AI joins only when it is better at a part.</p>
+      <div class="actions"><a class="button" href="download/SWARM-2.1.0.zip" download>Download for Windows</a><a class="button plain" href="app/index.html">Look around the app</a></div>
+      <p class="fine">For Windows 10 and 11. No charge, and open under the MIT license. The ZIP is under 2 MB. <a href="#download">How to start it</a></p>
+    </div>
+    <article class="glass talk" aria-labelledby="goal">
+      <h2 id="goal">Write a small Python module temperature.py with c_to_f and f_to_c that reject values below absolute zero with ValueError, and unit tests for both. Use only the standard library.</h2>
+      <ul class="meta"><li class="done">Done</li><li>6m 16s</li><li>8 requests to free models</li></ul>
+      <ol>
+        <li><b>Lead plans</b><span class="face" aria-hidden="true"><svg class="ai-mark" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M5 19l7-7 7 7"/></svg></span><p>Split the goal into two tasks.<code>nvidia/nemotron-3.5-super-vl:free</code></p></li>
+        <li><b>Backend builds</b><span class="face" aria-hidden="true"><svg class="ai-mark" viewBox="0 0 24 24"><circle class="full" cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span><p>Implemented the conversion logic.<code>gemini-robotics-er-2-preview</code></p></li>
+        <li><b>Testing builds</b><span class="face" aria-hidden="true"><svg class="ai-mark" viewBox="0 0 24 24"><path d="m5 12 7-7 7 7M5 19l7-7 7 7"/></svg></span><p>Created the unit tests.<code>nvidia/nemotron-3.5-super-vl:free</code></p></li>
+        <li><b>SWARM checks</b><span class="face" aria-hidden="true"><svg class="ai-mark" viewBox="0 0 24 24"><circle cx="12" cy="8.3" r="4.3"/><circle cx="8.3" cy="14.7" r="4.3"/><circle cx="15.7" cy="14.7" r="4.3"/></svg></span><p>Ran the tests itself. All 4 passed.</p></li>
+        <li><b>Reviewer reviews</b><span class="face" aria-hidden="true"><svg class="ai-mark" viewBox="0 0 24 24"><rect class="full" x="4" y="4" width="7" height="7" rx="1.5"/><rect class="full" x="13" y="13" width="7" height="7" rx="1.5"/><circle cx="16.5" cy="7.5" r="2.8"/><circle cx="7.5" cy="16.5" r="2.8"/></svg></span><p>Wrote none of the code, and checked every requirement.<code>Qwen3.8-Flash-Next</code></p></li>
+      </ol>
+    </article>
+  </div>
+
+  <section class="wrap" id="mission">
+    <h2>A chatbot gives you an answer. SWARM gives you checked work.</h2>
+    <p class="lead">This is what came back from the mission above. It is a real one, taken from its record, with an earlier version that used more AIs for each mission.</p>
+    <div class="glass panel result">
+      <div>
+        <h3>Delivered</h3>
+        <p>temperature.py with both conversion functions, and test_temperature.py with 4 tests. They cover valid conversions and inputs below absolute zero.</p>
+        <h3>How to run it</h3>
+        <pre tabindex="0"><code>python -m unittest test_temperature.py</code></pre>
+        <h3>What is still limited</h3>
+        <ul><li>Input that is not a number raises TypeError, not ValueError.</li><li>Exactly absolute zero is accepted, because the check is strictly less than.</li></ul>
+      </div>
+      <div>
+        <h3>Requirements the reviewer found met</h3>
+        <ul class="met">
+          <li>c_to_f(c) converts Celsius to Fahrenheit<code>c * 1.8 + 32.0</code></li>
+          <li>f_to_c(f) converts Fahrenheit to Celsius<code>(f - 32.0) * 5.0 / 9.0</code></li>
+          <li>Both raise ValueError below absolute zero<code>-273.15 C and -459.67 F</code></li>
+        </ul>
+        <h3>Who reviewed it</h3>
+        <p>Qwen3.8-Flash-Next, a different model from the ones that wrote the code.</p>
+      </div>
+    </div>
+    <div class="facts">
+      <div><h3>Work continues when a model stops</h3><p>Goals, decisions, files and test results belong to the mission. When a free model reaches its limit, another one receives the current state and goes on.</p></div>
+      <div><h3>Results you can trace</h3><p>Every answer, changed file and change of AI is kept. When an AI says it changed a file and did not, SWARM sends the answer back.</p></div>
+      <div><h3>You decide what matters</h3><p>Stop, resume or guide a mission at any time. Actions on your computer outside a project wait for your approval, and some are always refused.</p></div>
+      <div><h3>Every change can be undone</h3><p>Undo puts a project back to how it was before the mission. Files you edited since are left alone.</p></div>
+    </div>
+  </section>
+
+  <section class="wrap" id="how">
+    <h2>As short as the job allows</h2>
+    <p class="lead">The lead decides what a message needs, and does the least that fully serves it.</p>
+    <ol class="steps">
+      <li><h3>You write</h3>A question, a small change, or something you want built.</li>
+      <li><h3>The lead answers</h3>Questions and small jobs are done right there. You can undo each change.</li>
+      <li><h3>It tells you its idea</h3>For something bigger, in a few lines. Nothing starts before your yes.</li>
+      <li><h3>It builds</h3>Mostly by itself, with three AIs at most. Tests run when you ask for them or it needs one.</li>
+      <li><h3>You see the result</h3>The finished page or file opens beside the chat.</li>
+    </ol>
+  </section>
+
+  <section class="wrap" id="download">
+    <h2>Download it, set it up, run it</h2>
+    <p class="lead">SWARM runs on your own PC, not on this website. A new copy starts empty, and asks before it uses anything it finds.</p>
+    <ol class="steps four">
+      <li><h3>Get Python</h3>Install <a href="https://www.python.org/downloads/">Python 3.11 or newer</a>. SWARM needs nothing else.</li>
+      <li><h3>Extract the ZIP</h3>Right-click the ZIP and choose Extract All. It does not start from inside the ZIP.</li>
+      <li><h3>Open Start SWARM</h3>It is in the SWARM folder. Your browser opens. Keep the black window open while you use it.</li>
+      <li><h3>Connect an AI</h3>Add a free key, your own Claude Code or a model on your PC. Then write your first message.</li>
+    </ol>
+    <div class="glass panel get">
+      <div><h3>Windows may warn you first</h3><p>SWARM is new and not signed by a company, so Windows can show a warning for it. If you got it here and trust it, choose More info, then Run anyway.</p>
+      <p class="fine">SHA-256, to check your copy:</p><code id="sha">3dc6faec68267b5303bf15fe14f02825f3a77f9379a279c25c8e79bb000130b6</code></div>
+      <a class="button" href="download/SWARM-2.1.0.zip" download>Download SWARM 2.1.0</a>
+    </div>
+  </section>
+
+  <section class="wrap side" id="accounts">
+    <div><h2>Bring your own accounts</h2><p>SWARM has no AI models of its own. You connect accounts of your own. When one runs out, SWARM hands the work to another provider. Several free ones keep it going longest.</p><p><a href="docs/configuration.html">How to connect an account</a></p></div>
+    <div class="glass scroll" tabindex="0" role="region" aria-label="Supported accounts"><table>
+      <thead><tr><th scope="col">Account</th><th scope="col">What to know</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">FreeLLMAPI</th><td>The recommended start. A separate open source app on your PC that joins the free tiers of many providers behind one key. Each provider keeps its own terms.</td></tr>
+        <tr><th scope="row">Free keys</th><td>Google Gemini, OpenRouter, Groq, NVIDIA, Cloudflare and Z.ai. The last four are built, but not yet used with a live account.</td></tr>
+        <tr><th scope="row">Your own Claude Code</th><td>Optional. If you already use it on your PC, choose Claude Opus, Sonnet or Haiku in the chat, on your own plan. SWARM has no Claude sign-in and never sees yours.</td></tr>
+        <tr><th scope="row">Keys that cost money</th><td>Anthropic, OpenAI, xAI, DeepSeek and Mistral. You pay for each use. SWARM uses them only when you choose them or allow it. Tested with stand-ins so far.</td></tr>
+        <tr><th scope="row">Models on your PC</th><td>Optional. SWARM finds local models, or you add one by its address or file.</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="wrap" id="security">
+    <h2>What is protected, and what is not</h2>
+    <div class="glass panel facts">
+      <div><h3>Your keys</h3><p>Windows encrypts them for your user account. They are removed from logs, prompts and records.</p></div>
+      <div><h3>Your PC</h3><p>SWARM listens only on your computer, and its page opens only with a one-time link.</p></div>
+      <div><h3>Your project goes to providers</h3><p>The goal and the files a task needs are sent to the accounts you connect. Keep private material out of missions unless you accept their terms.</p></div>
+      <div><h3>Generated code is not sandboxed</h3><p>Tests run as your Windows user, with limits on memory and processes. Review code that handles files you do not trust.</p></div>
+    </div>
+    <p class="more"><a href="docs/security.html">Read the security guide</a></p>
+  </section>
+
+  <section class="wrap side" id="pricing">
+    <div><h2>What it costs today</h2><p>There is nothing to buy. SWARM has no paid plans, no trial and no billing.</p></div>
+    <div class="glass scroll" tabindex="0" role="region" aria-label="Costs"><table>
+      <thead><tr><th scope="col">Part</th><th scope="col">Cost</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The SWARM app</th><td>No charge. It is under the MIT license.</td></tr>
+        <tr><th scope="row">AI models</th><td>No charge on free plans. SWARM never moves to an account that bills each use unless you allow it. Claude uses the plan you already have.</td></tr>
+        <tr><th scope="row">Your risk</th><td>SWARM cannot see whether a Gemini or Groq key has billing. If you confirm a billed key as free, the provider can charge you.</td></tr>
+      </tbody></table></div>
+  </section>
+
+  <section class="wrap side" id="questions">
+    <h2>Questions</h2>
+    <div>
+      <details><summary>How long does a mission take?</summary><p>Most answers take 2 to 10 seconds, and a build one to several minutes. It takes longer when the free models are busy. Finished work is kept, and you can resume a mission that stopped.</p></details>
+      <details><summary>What can it build?</summary><p>Small software projects with files and tests, such as command line tools and pages that run in a browser. Real missions so far include a habit tracker and a temperature module.</p></details>
+      <details><summary>Can I send it files?</summary><p>Yes. Add files, folders and photos with a button, by dropping them or by pasting. SWARM shows their size and which of your AIs can read them before you send. Files that may hold keys are left out.</p></details>
+      <details><summary>Can my team use it together?</summary><p>Not yet. SWARM works on one PC for one person. Sign-in, teams and remote access are designed but not built.</p></details>
+      <details><summary>Does this website run missions?</summary><p>No. The introduction describes SWARM. The preview shows the app's own screens with sample data, so you can look around, but nothing runs there. Neither has a connection to your PC.</p></details>
+      <details><summary>Can it use my computer?</summary><p>Only if you start an optional local model yourself. Fixed rules decide what runs, what waits for your approval and what is always refused. This part is not ready: its rules are tested, but the local model could not finish its task in the first real trial.</p></details>
+      <details><summary>Does it work on a Mac or on Linux?</summary><p>No. It uses Windows to encrypt keys and PowerShell to run commands.</p></details>
+    </div>
+  </section>
+
+  <div class="wrap glass last">
+    <h2>Start with one message</h2>
+    <p>You need Windows, Python 3.11 or newer and one AI: a free key, your own Claude Code or a model on your PC.</p>
+        <div class="actions"><a class="button" href="download/SWARM-2.1.0.zip" download>Download for Windows</a><a class="button plain" href="docs/installation.html">Read the install guide</a></div>
+  </div>
+</main>
+<footer class="wrap foot"><span>SWARM</span><nav aria-label="Guides"><a href="releases.html">Releases</a><a href="docs/installation.html">Installation</a><a href="docs/using-swarm.html">Using SWARM</a><a href="docs/configuration.html">Configuration</a><a href="docs/security.html">Security</a><a href="docs/troubleshooting.html">Troubleshooting</a></nav></footer>
+</body>
+</html>

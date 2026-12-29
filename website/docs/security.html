@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Security | SWARM</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<!-- Made from docs/SECURITY.md by scripts/build_site_docs.py. Edit the guide, not this page. -->
+<div class="aura"></div><div class="grain"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="28" height="28">SWARM</a><nav class="parts" aria-label="Parts of this website"><a href="../index.html" aria-current="true">Introduction</a><a href="../app/index.html">Preview</a></nav>
+  <nav aria-label="Main"><a href="../index.html#mission">A mission</a><a href="../index.html#how">How it works</a><a href="../index.html#accounts">Accounts</a><a href="../index.html#security">Security</a><a href="../index.html#pricing">Pricing</a><a href="../releases.html">Releases</a><a href="using-swarm.html" aria-current="true">Guides</a></nav>
+  <a class="button small" href="installation.html">How to install</a></header>
+<main id="main" class="wrap guide">
+<aside><nav aria-label="Guides"><a href="installation.html">Installation</a><a href="using-swarm.html">Using SWARM</a><a href="configuration.html">Configuration</a><a href="security.html" aria-current="page">Security</a><a href="troubleshooting.html">Troubleshooting</a></nav></aside>
+<article class="glass">
+<h1>Security guide</h1>
+<h2>What protects you</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Risk</th><th scope="col">Protection</th></tr></thead><tbody><tr><td>Another device connects</td><td>SWARM listens only on <code>127.0.0.1</code></td></tr><tr><td>Another program or website uses SWARM</td><td>Reading and changing both need a key from the one-time link. The request's host and origin are checked</td></tr><tr><td>A generated page attacks SWARM</td><td>Previews run in a sandbox with no access to SWARM, and can open files of their own project only</td></tr><tr><td>Keys leak</td><td>Windows encrypts them for your user. They are removed from logs, prompts, records and the environment of tests</td></tr><tr><td>A model writes outside the project</td><td>Every path is checked in code. SWARM's own files are refused</td></tr><tr><td>A model fakes success</td><td>SWARM runs the tests itself, and weakening a test is rejected</td></tr><tr><td>Surprise costs</td><td>Free models and your own plans are used first. An account that bills each use needs your choice or your permission, checked in code for every request, and has a daily ceiling</td></tr><tr><td>A key goes to the wrong place</td><td>A key is sent only to its own provider over HTTPS. Redirects are not followed, and a saved key is never sent to a new address</td></tr><tr><td>Unwanted computer actions</td><td>Three permission levels in code, with an audit log. A model cannot approve anything</td></tr><tr><td>An AI does harm in a connected app</td><td>A sign-in is encrypted like a key, goes only to its app and never to an AI. A change waits for you, shown in full, and text that looks like a key is not sent. What an app says cannot start a build, and cannot run a command without your yes</td></tr></tbody></table></div>
+<h2>What does not</h2>
+<ul><li><strong>Generated code is not sandboxed.</strong> Tests run as your Windows user with limits on memory and processes. They could read your files or use the network.</li><li><strong>Programs you already run can act as you.</strong> Malware on your account can read what you can read, including SWARM's data. It could also ask Windows to decrypt your keys.</li><li><strong>Keys in Windows variables are not encrypted.</strong> Add them in SWARM instead.</li><li><strong>Files you attach go to the AI that answers.</strong> SWARM leaves out files that look like keys and texts that hold one, but it cannot know every secret. Look before you send.</li><li><strong>An added model program runs as you.</strong> SWARM starts only a <code>llama-server</code> program, without a shell, on this PC only and with a key of its own. It checks the program's name and answer, not who made it. Use one from llama.cpp.</li><li><strong>A model on another PC in your network gets your words without encryption.</strong> SWARM asks first.</li><li><strong>Antigravity may be read by Google, and Copilot by GitHub.</strong> Each gets only messages you send to it yourself. Copilot runs in an empty folder without tools, and SWARM never reads its sign-in.</li><li><strong>Codex can read files.</strong> SWARM starts it in an empty folder, read-only, with its tools turned off, and stops it when it begins to use one. That is not a full sandbox.</li><li><strong>Your goal and the relevant files go to model providers.</strong> Do not use private material in missions unless you accept each provider's terms.</li><li><strong>The terminal is yours.</strong> It is ordinary PowerShell without restrictions. Agents cannot use it.</li><li><strong>What an AI reads in an app goes to the company of that AI.</strong> Use a local model for private text.</li><li><strong>Whether an action only reads is the app's own word.</strong> SWARM believes it for the listed apps.</li><li><strong>A free plan is your statement.</strong> SWARM cannot check billing.</li></ul>
+<h2>Not built yet</h2>
+<p>There is no remote access, sign-in or multi-user separation. Do not publish SWARM's port through a tunnel, a proxy or a router. The planned remote design connects outward from your PC, pairs each device and records every action.</p>
+<h2>If a key leaks</h2>
+<p>Revoke it on the provider's website first. Then create a new one and use <strong>Replace key</strong>. Do not restore a key from a backup.</p>
+<p>To report a vulnerability, see SECURITY.md.</p>
+</article>
+</main>
+<footer class="wrap foot"><span>SWARM</span></footer>
+</body>
+</html>

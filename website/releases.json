@@ -1,0 +1,72 @@
+{
+  "about": "The versions of SWARM for Windows, newest first. SWARM's own update check can read this file. See https://swarm-workforce.vercel.app/releases.html",
+  "latest": "2.1.0",
+  "releases": [
+    {
+      "version": "2.1.0",
+      "date": "2026-12-29",
+      "title": "Connect your apps, and find the AI programs on your PC",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.0.zip",
+      "sha256": "3dc6faec68267b5303bf15fe14f02825f3a77f9379a279c25c8e79bb000130b6",
+      "size": 1726666,
+      "changes": [
+        "SWARM finds Claude Code, Codex, GitHub Copilot and Google Antigravity on your PC, and shows how to get or sign in to each one.",
+        "GitHub Copilot can answer in the chat when you ask it. It uses the AI credits of your own Copilot plan.",
+        "Connect GitHub, Notion, Linear, Todoist, Supabase, Sentry, Hugging Face and other apps, and ask about them in the chat.",
+        "Before SWARM changes something in an app, it shows exactly what it would send and waits for your yes.",
+        "Create a pull request from the Git page once GitHub is connected."
+      ],
+      "known": [
+        "GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.",
+        "GitHub is tested with a real account. Notion, Linear, Todoist, Supabase, Sentry and Hugging Face are tested with stand-ins only.",
+        "Letting an AI use apps on your PC is not ready.",
+        "Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.",
+        "Windows may warn about the download, because it is new and not signed."
+      ]
+    },
+    {
+      "version": "2.0.1",
+      "date": "2026-12-29",
+      "title": "Antigravity answers, and chats keep their AI",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.0.1.zip",
+      "sha256": "d4e02f79c7f6bb79a8cf442b5278ae5a344883485b618b2af182fcc29e24d91b",
+      "size": 1693570,
+      "changes": [
+        "Google Antigravity answers again, with its version 1.5.22 or later.",
+        "The AI that answered last also answers a short follow-up, until you choose another one or it cannot answer.",
+        "An AI that takes over reads the last answer in full, and knows who gave it.",
+        "Claude looks on the web when you ask for a link, a download, news or a price. That uses your Claude plan.",
+        "A link that an AI wrote from memory is marked as not checked."
+      ],
+      "known": [
+        "Letting an AI use apps on your PC is not ready.",
+        "Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.",
+        "Windows may warn about the download, because it is new and not signed."
+      ]
+    },
+    {
+      "version": "2.0.0",
+      "date": "2026-12-29",
+      "title": "The first version to download",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.0.0.zip",
+      "sha256": "5ba0827e48238a8ca6fcd024ce784cf468123118a89cc402b5fc5159da23fd50",
+      "size": 1691385,
+      "changes": [
+        "Start with a double-click on Start SWARM. A downloaded copy starts, and its window stays open to say what is missing.",
+        "A new copy is empty. It asks before it uses a signed-in program, a key or a model that it finds on your PC.",
+        "Connect FreeLLMAPI, free keys, your own Claude Code or Codex, keys that bill each use, and models on your PC.",
+        "Choose who answers in the chat, such as Claude Opus, Sonnet or Haiku, or ask one by name.",
+        "See how much of each limit is used. Below 10% SWARM warns you and prepares the change to another AI.",
+        "Send files, folders and photos with a message. Files that may hold keys are left out.",
+        "Open links in an answer with a click.",
+        "Update SWARM from its own Settings, after it shows you what is new."
+      ],
+      "known": [
+        "Letting an AI use apps on your PC is not ready.",
+        "Google Antigravity can be added, but does not answer. Version 2.0.1 fixes that.",
+        "Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.",
+        "Windows may warn about the download, because it is new and not signed."
+      ]
+    }
+  ]
+}

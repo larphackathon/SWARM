@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Configuration | SWARM</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<!-- Made from docs/CONFIGURATION.md by scripts/build_site_docs.py. Edit the guide, not this page. -->
+<div class="aura"></div><div class="grain"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="28" height="28">SWARM</a><nav class="parts" aria-label="Parts of this website"><a href="../index.html" aria-current="true">Introduction</a><a href="../app/index.html">Preview</a></nav>
+  <nav aria-label="Main"><a href="../index.html#mission">A mission</a><a href="../index.html#how">How it works</a><a href="../index.html#accounts">Accounts</a><a href="../index.html#security">Security</a><a href="../index.html#pricing">Pricing</a><a href="../releases.html">Releases</a><a href="using-swarm.html" aria-current="true">Guides</a></nav>
+  <a class="button small" href="installation.html">How to install</a></header>
+<main id="main" class="wrap guide">
+<aside><nav aria-label="Guides"><a href="installation.html">Installation</a><a href="using-swarm.html">Using SWARM</a><a href="configuration.html" aria-current="page">Configuration</a><a href="security.html">Security</a><a href="troubleshooting.html">Troubleshooting</a></nav></aside>
+<article class="glass">
+<h1>Configuration</h1>
+<h2>Accounts</h2>
+<p>Connect accounts under <strong>AI accounts</strong>. Windows encrypts each key for your user account. The page shows only its last four characters.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Provider</th><th scope="col">What to enter</th><th scope="col">Free use</th></tr></thead><tbody><tr><td>FreeLLMAPI</td><td>The unified key from its Keys page, and the gateway address, usually <code>http://127.0.0.1:31415/v1</code></td><td>A separate app on your PC that joins free tiers. Each provider behind it keeps its own terms</td></tr><tr><td>Google Gemini</td><td>A key from Google AI Studio</td><td>Confirm that the key has no billing. Google may use free content to improve its products</td></tr><tr><td>OpenRouter</td><td>An API key</td><td>SWARM sends requests only to <code>:free</code> models, with a price limit of zero</td></tr><tr><td>Groq</td><td>An API key</td><td>Confirm that the account is on the free plan</td></tr><tr><td>NVIDIA</td><td>An API key</td><td>A trial for development and testing. Do not send it private material</td></tr><tr><td>Cloudflare Workers AI</td><td>An API token and the account ID</td><td>10,000 units a day. Confirm that the account is on the free plan</td></tr><tr><td>Z.ai</td><td>An API key</td><td>Its free Flash text models only</td></tr></tbody></table></div>
+<p>These cost money, and SWARM marks them:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Provider</th><th scope="col">What to enter</th><th scope="col">Cost</th></tr></thead><tbody><tr><td>Claude Code</td><td>Nothing. Sign in to Claude Code itself</td><td>Your own Claude plan</td></tr><tr><td>Codex</td><td>Nothing. Install Codex and sign in with your ChatGPT account</td><td>Your own ChatGPT plan. A Codex that is signed in with an API key is refused, because that bills each use</td></tr><tr><td>OpenAI, Anthropic, xAI, DeepSeek, Mistral</td><td>An API key</td><td>You pay for each use</td></tr></tbody></table></div>
+<p>SWARM uses an account that bills each use only when you choose it for a chat, or after you turn on <strong>Use it automatically</strong> for that account. Either way it stops at 50 requests a day for each account.</p>
+<h3>Several accounts</h3>
+<p>Connect as many providers as you like. When one runs out, SWARM goes on with another.</p>
+<p>What a second account does depends on the provider's rules, and AI accounts says it for each:</p>
+<ul><li><a href="https://github.com/tashfeenahmed/freellmapi">FreeLLMAPI</a>, a separate open source app by someone else and the recommended free way in. It joins many providers on your PC. Add one account of each provider there, and SWARM needs only the gateway's one key.</li><li>Claude Code: add several, each with its own plan, and change between them by hand.</li><li>Most others: only a backup for a key that is refused. SWARM never uses it to pass a limit.</li></ul>
+<p>Between different providers SWARM changes by itself at a limit, and comes back after the reset.</p>
+<h3>Before an account runs out</h3>
+<p>Below 10% SWARM warns you, the AI writes a short handover, and the next one is chosen. At the limit the next account takes over, and the first rests until its limit renews. That time is kept on disk, so it survives a restart. If a provider does not report what is left, SWARM counts its own requests against the published limit and says so. If neither is known, it says that the amount is unknown.</p>
+<p>SWARM never reads or stores the sign-in of Claude Code or Codex.</p>
+<p>SWARM cannot see whether an account has billing. It asks you, and a wrong answer could cost money.</p>
+<h3>Keys in environment variables</h3>
+<p>You can use Windows user variables instead. SWARM reads <code>OPENROUTER_API_KEY</code>, <code>GEMINI_API_KEY</code>, <code>GOOGLE_API_KEY</code> and <code>GROQ_API_KEY</code> when it starts. Set them under <strong>Edit environment variables for your account</strong> in Windows, then restart SWARM. .env.example lists the names. SWARM does not read <code>.env</code> files.</p>
+<p>A Gemini key in a variable is treated as a free one. Do not put a billed key there.</p>
+<h2>Models</h2>
+<p>The <strong>Models</strong> page shows the order SWARM tries. You can prefer or exclude a model and turn off a provider. <strong>Agents</strong> can fix a model for one role. <strong>Find free models</strong> updates the list.</p>
+<p>The order starts with your preferences, then recorded results, then model size. After every second failure from one provider, others get a turn. A model that hit a limit rests until the provider says it may be used again.</p>
+<h2>Limits</h2>
+<p>These are fixed in code to protect free quotas.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>Model requests per start or resume</td><td>45</td></tr><tr><td>Specialists at the same time</td><td>2</td></tr><tr><td>Longest wait for one answer</td><td>150 seconds</td></tr></tbody></table></div>
+<h2>Where data lives</h2>
+<p>Everything is inside the SWARM folder, and Git ignores it.</p>
+<div class="scroll"><table><thead><tr><th scope="col">Folder in <code>.auto-swarm</code></th><th scope="col">Contents</th></tr></thead><tbody><tr><td><code>workspaces</code></td><td>Your projects</td></tr><tr><td><code>runs</code></td><td>Mission history</td></tr><tr><td>Other files</td><td>Encrypted accounts, model results, project memory, audit log</td></tr></tbody></table></div>
+<h2>Appearance</h2>
+<p>Theme, glow, spacing and motion are under <strong>Settings</strong>.</p>
+</article>
+</main>
+<footer class="wrap foot"><span>SWARM</span></footer>
+</body>
+</html>

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Using SWARM | SWARM</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<!-- Made from docs/SWARM-IDE.md by scripts/build_site_docs.py. Edit the guide, not this page. -->
+<div class="aura"></div><div class="grain"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="28" height="28">SWARM</a><nav class="parts" aria-label="Parts of this website"><a href="../index.html" aria-current="true">Introduction</a><a href="../app/index.html">Preview</a></nav>
+  <nav aria-label="Main"><a href="../index.html#mission">A mission</a><a href="../index.html#how">How it works</a><a href="../index.html#accounts">Accounts</a><a href="../index.html#security">Security</a><a href="../index.html#pricing">Pricing</a><a href="../releases.html">Releases</a><a href="using-swarm.html" aria-current="true">Guides</a></nav>
+  <a class="button small" href="installation.html">How to install</a></header>
+<main id="main" class="wrap guide">
+<aside><nav aria-label="Guides"><a href="installation.html">Installation</a><a href="using-swarm.html" aria-current="page">Using SWARM</a><a href="configuration.html">Configuration</a><a href="security.html">Security</a><a href="troubleshooting.html">Troubleshooting</a></nav></aside>
+<article class="glass">
+<h1>Using SWARM</h1>
+<h2>Start</h2>
+<p>Double-click <strong>Start SWARM</strong> in the SWARM folder.</p>
+<p>The browser opens with a link that works once and unlocks the page. Without it the page stays locked, so other programs and web pages can neither read it nor give it orders. Press Ctrl+C in the black window to stop. A running mission can be resumed.</p>
+<p>You start local models yourself, or let SWARM start one when it opens: <strong>Settings</strong>, <strong>Start my local model</strong>. It is off until you turn it on.</p>
+<h2>Ask, or build something</h2>
+<p>SWARM opens on the <strong>Chat</strong> of your project.</p>
+<ol><li>Open the project menu at the bottom of the sidebar and choose <strong>New project</strong>, or pick one.</li><li>Write in the chat and press <strong>Enter</strong>. One AI, the lead, answers. It does small jobs itself, shows the files it changed, and <strong>Undo</strong> puts them back.</li><li>For bigger work the lead offers to build it. Press <strong>Build it</strong> to start a mission. The lead brings in a builder, and one specialist when needed. If a mission is already running, the new one waits for its turn.</li><li>The chat shows in plain words how far a mission is. It also has its own chat, listed beside the main one, where you can tell it something, pause it or stop it.</li><li>When a mission finishes, the page or file it made opens beside the chat. The <strong>Preview</strong> button at the top opens and closes it.</li></ol>
+<p><strong>Technical details</strong> in a mission's chat has every step, and a link to the rest. <strong>Work</strong> draws the team as a map, <strong>Checks</strong> shows the proof, <strong>Changes</strong> shows every edited line, and <strong>Undo file changes</strong> in its menu puts the project back. Files you edited since are left alone.</p>
+<p><strong>Overview</strong> shows which AIs can work now, what is wrong with the others, what is running and what needs you. <strong>Missions</strong> lists all of them, and <strong>Activity</strong> every event.</p>
+<p>A mission is <strong>Done</strong> only when the checks SWARM ran itself passed. If it is <strong>Blocked</strong>, the reason is shown and <strong>Resume</strong> continues from there. <strong>Quick task</strong> uses one coder and suits small jobs.</p>
+<p><strong>Save its notes</strong> in the mission's menu downloads the goal, decisions, tests and file list, so any person or model can continue the work.</p>
+<h2>Models and accounts</h2>
+<p>Add accounts under <strong>AI accounts</strong>. Keys are encrypted by Windows for your user account, are decrypted only for a request, and are never shown again.</p>
+<p>For <strong>FreeLLMAPI</strong>, start its app, copy the unified key from its Keys page and add a <em>FreeLLMAPI (gateway)</em> account. The usual address is <code>http://127.0.0.1:31415/v1</code>. Its authors describe it as for personal use and experiments, and every provider behind it keeps its own terms.</p>
+<p>SWARM uses models it can confirm are free, and your own Claude or Codex plan when you connect it. An account that bills each use works only when you pick it or allow it. A rate limited account is left alone until its limit resets; SWARM does not switch accounts to get around limits. <strong>Models</strong> shows the order, what each model has achieved here and its use, and lets you prefer or exclude it. <strong>Agents</strong> shows the team and can fix a model for a role.</p>
+<h2>Claude as the lead</h2>
+<p>If Claude Code is installed and signed in on this PC, Claude Opus leads your missions, then Claude Sonnet. SWARM starts your own Claude Code and never reads its sign-in. This uses your Claude plan, at most 8 requests in a mission. <strong>Lead with Claude</strong> under <strong>AI accounts</strong>, <strong>Use now</strong> turns it off. Without Claude, the free model with the best record leads, and the mission says why.</p>
+<p>You can also choose <strong>Claude Opus</strong>, <strong>Claude Sonnet</strong> or <strong>Claude Haiku</strong> beside the message box, or write "ask Haiku". Then only that model answers. Haiku never leads by itself. With your own Anthropic key the same three appear, and each use is billed to you.</p>
+<h2>Models on this PC</h2>
+<p><strong>AI accounts</strong>, <strong>This PC</strong> shows Qwen, Muse and Ollama. Press <strong>Start</strong> when enough memory is free: 14 GiB, and 6 GiB on the graphics card. Missions use a local model only while it runs. SWARM stops only what it started.</p>
+<h2>What SWARM does on its own</h2>
+<p><strong>Settings</strong>, <strong>On its own</strong> lists what SWARM may do without asking, such as changing the model or saving a checkpoint. Some steps always ask, and paid requests are never made.</p>
+<h2>AI programs on your PC</h2>
+<p><strong>AI accounts</strong> lists Claude Code, Codex, GitHub Copilot and Google Antigravity, and says for each whether it is on this PC. Open <strong>How to get it</strong> or <strong>How to sign in</strong>, copy the command into your own terminal, and press <strong>Look again</strong>. Then choose <strong>Use it</strong>.</p>
+<p>Each program keeps its own sign-in, and SWARM never sees it. Copilot and Antigravity answer only when you pick them at the message box or write, for example, "ask Copilot". Copilot uses the AI credits of your plan. To rule out extra costs, set the budget for extra use to 0 in your GitHub billing settings.</p>
+<h2>Apps</h2>
+<p>Under <strong>More</strong>, <strong>Apps</strong> connects GitHub and other apps that you use. Then write in the chat, for example "which issues are open in my GitHub project?" or "add this to Notion".</p>
+<ul><li><strong>GitHub:</strong> use the sign-in of the GitHub program (<code>gh</code>) if it is on this PC, or a token. SWARM opens GitHub's token page with the right boxes filled in, and you choose the repositories.</li><li><strong>Notion, Linear, Todoist, Supabase and Sentry:</strong> press <strong>Connect</strong> and sign in on their page.</li><li><strong>Another app:</strong> give the address of its MCP server. Its help pages usually name it.</li></ul>
+<p>The AIs read in a listed app when you ask for something there. A change waits in the chat and under <strong>Approvals</strong> with all of its text, one change for each message. An app that you added yourself asks before reading too, until you change that. <strong>Only look, never change</strong> turns changes off for an app. Builds, Antigravity and Copilot do not use apps.</p>
+<h2>Git</h2>
+<p><strong>Git</strong> shows what changed, the history, the branches and the checkpoints of a project. SWARM saves a checkpoint before and after each mission, and you can go back to any of them. Merging, pushing and discarding ask you to type a short text first.</p>
+<h2>Approvals</h2>
+<div class="scroll"><table><thead><tr><th scope="col">Risk</th><th scope="col">Examples</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Low</td><td>Read window titles, work inside a project</td><td>Runs and is logged</td></tr><tr><td>Medium</td><td>Other folders and apps, any free PowerShell</td><td>Waits for your approval</td></tr><tr><td>High</td><td>Delete, send, system changes</td><td>Waits for approval and a typed code</td></tr><tr><td>Blocked</td><td>Password stores, SWARM's own files, administrator rights</td><td>Always refused</td></tr></tbody></table></div>
+<p>These rules are code. A model can ask, but cannot approve. Every request is in the <strong>Log</strong> on the same page, and <strong>Rules</strong> lets you allow more without asking.</p>
+<p>To let the operator use apps on the PC, start a local model under <strong>AI accounts</strong>, <strong>This PC</strong>.</p>
+<h2>Shortcuts</h2>
+<p><code>Ctrl+K</code> search and commands, <code>Ctrl+P</code> open a file, <code>Alt+N</code> new mission, <code>Alt+M</code> the current mission, <code>Alt+A</code> approvals, <code>Ctrl+Enter</code> start, <code>Ctrl+B</code> sidebar, <code>Ctrl+J</code> terminal, <code>Esc</code> close.</p>
+<h2>Limits you should know</h2>
+<ul><li>Generated code runs as your Windows user, with secrets removed from its environment and limits on memory and processes. That is not a sandbox, so review code from a goal that involves files you do not trust.</li><li>Free models are often busy. Missions wait and change model, which can take long.</li><li>The owner terminal is your own PowerShell and is not restricted.</li></ul>
+<h2>Tests</h2>
+<pre tabindex="0"><code>&amp; "$env:LOCALAPPDATA\Python\bin\python.exe" -m unittest discover -s tests</code></pre>
+</article>
+</main>
+<footer class="wrap foot"><span>SWARM</span></footer>
+</body>
+</html>

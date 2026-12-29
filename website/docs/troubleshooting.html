@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Troubleshooting | SWARM</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<!-- Made from docs/TROUBLESHOOTING.md by scripts/build_site_docs.py. Edit the guide, not this page. -->
+<div class="aura"></div><div class="grain"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="28" height="28">SWARM</a><nav class="parts" aria-label="Parts of this website"><a href="../index.html" aria-current="true">Introduction</a><a href="../app/index.html">Preview</a></nav>
+  <nav aria-label="Main"><a href="../index.html#mission">A mission</a><a href="../index.html#how">How it works</a><a href="../index.html#accounts">Accounts</a><a href="../index.html#security">Security</a><a href="../index.html#pricing">Pricing</a><a href="../releases.html">Releases</a><a href="using-swarm.html" aria-current="true">Guides</a></nav>
+  <a class="button small" href="installation.html">How to install</a></header>
+<main id="main" class="wrap guide">
+<aside><nav aria-label="Guides"><a href="installation.html">Installation</a><a href="using-swarm.html">Using SWARM</a><a href="configuration.html">Configuration</a><a href="security.html">Security</a><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></nav></aside>
+<article class="glass">
+<h1>Troubleshooting</h1>
+<h2>This window is locked</h2>
+<p>Open the link in the PowerShell window where SWARM runs. Each link works once, and a new one is printed after use. A restart locks every browser again.</p>
+<h2>SWARM stopped responding</h2>
+<p>Its black window was closed or SWARM stopped. Double-click <strong>Start SWARM</strong> again. Open <strong>Missions</strong>, choose the interrupted mission and press <strong>Resume</strong>.</p>
+<h2>Windows says a file is not digitally signed</h2>
+<p>You opened a file that ends in <code>.ps1</code>, and Windows blocks those in a download. Open <strong>Start SWARM</strong> in the SWARM folder instead. Copies from before 29 December 2026 have two files with almost the same name there: choose the one without the hyphen.</p>
+<h2>The port is in use</h2>
+<p><strong>Start SWARM</strong> takes the next free port by itself. If it says that SWARM is already open from this folder, look for its window. To choose a port yourself:</p>
+<pre tabindex="0"><code>&amp; ".\Start SWARM.cmd" -Port 8790</code></pre>
+<h2>A mission is blocked</h2>
+<p>The reason is on the mission's <strong>Summary</strong>, with the details under <strong>Checks</strong>. The usual ones are:</p>
+<div class="scroll"><table><thead><tr><th scope="col">Reason</th><th scope="col">What to do</th></tr></thead><tbody><tr><td>No usable answer, with provider failures</td><td>Free limits are used up. Wait, or connect another account, then press <strong>Resume</strong></td></tr><tr><td>No free model is available</td><td>The same. Check <strong>AI accounts</strong> for errors</td></tr><tr><td>Stopped after 45 model requests</td><td>Press <strong>Resume</strong> for another 45</td></tr><tr><td>Repairs keep failing</td><td>Open the failed check, then resume and tell the team what you see</td></tr></tbody></table></div>
+<p>Finished tasks are kept. Resume does not repeat them.</p>
+<h2>No models appear</h2>
+<p>Press <strong>Test</strong> on the account, then <strong>Find free models</strong> on <strong>Models</strong>. For FreeLLMAPI, check that its app is running and the address is right.</p>
+<h2>An account fails with 401 or 403</h2>
+<p>The key is wrong or revoked. Use <strong>Replace key</strong>. If the key is in an environment variable, change it there and restart SWARM, because a running program keeps the old one.</p>
+<h2>A preview is empty or says it failed to fetch</h2>
+<p>Pages in <strong>Outputs</strong> open without a server. If the app needs one, start it in the terminal, then enter its address on <strong>Preview</strong>.</p>
+<h2>Muse is offline</h2>
+<p>Start it under <strong>AI accounts</strong>, <strong>This PC</strong>. If the button is off, the reason is beside it. Muse needs a downloaded model, 14 GiB of free memory and 6 GiB on the graphics card. Missions do not need Muse.</p>
+</article>
+</main>
+<footer class="wrap foot"><span>SWARM</span></footer>
+</body>
+</html>

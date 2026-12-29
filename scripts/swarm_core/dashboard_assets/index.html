@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SWARM Console</title>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+  <a id="skip-content" class="skip-link" href="#main-content">Skip to console content</a>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">S</span><div><small>LOCAL WORKSPACE</small><h1>SWARM Console</h1></div></div>
+    <button id="theme" type="button" aria-label="Toggle light or dark theme">Change theme</button>
+  </header>
+  <div class="shell">
+    <nav class="navigation" aria-label="Console sections">
+      <a id="nav-overview" href="#overview">Overview</a>
+      <a id="nav-tasks" href="#tasks">Tasks</a>
+      <a id="nav-providers" href="#providers">Providers</a>
+      <a id="nav-qwen" href="#qwen">Local Qwen</a>
+      <a id="nav-handoffs" href="#handoffs">Handoffs</a>
+      <a id="nav-resources" href="#resources">Resources</a>
+      <a id="nav-settings" href="#settings">Settings</a>
+    </nav>
+    <main id="main-content" tabindex="-1">
+      <p id="status" role="status" aria-live="polite">Loading local state…</p>
+      <p id="route-notice" role="status" aria-live="polite" hidden></p>
+      <section id="view-overview" class="view">
+        <h2 id="heading-overview" tabindex="-1">Overview</h2><p>Current workspace activity and recorded health.</p>
+        <div id="overview-cards" class="grid"></div>
+        <h3>Specialist routing</h3><div id="routing" class="grid"></div>
+        <section id="routing-detail" class="detail" hidden><h3 id="routing-heading" tabindex="-1">Routing details</h3><div id="routing-detail-content" class="grid"></div><a href="#overview">Back to overview</a></section>
+      </section>
+      <section id="view-tasks" class="view" hidden>
+        <h2 id="heading-tasks" tabindex="-1">Tasks</h2><p>Inspect task progress and recorded execution evidence.</p>
+        <div class="toolbar"><label>Search <input id="task-search" type="search" placeholder="Goal or task ID"></label>
+          <label>State <select id="task-filter"><option value="all">All states</option><option value="active">Active</option><option value="pending">Pending</option><option value="completed">Completed</option><option value="failed">Failed or interrupted</option><option value="cancelled">Cancelled</option></select></label></div>
+        <div id="tasks" class="grid"></div>
+        <section id="task-detail" class="detail" hidden><h3 id="task-heading" tabindex="-1">Task details</h3><div id="task-detail-content" class="grid"></div><a href="#tasks">Back to tasks</a></section>
+      </section>
+      <section id="view-providers" class="view" hidden>
+        <h2 id="heading-providers" tabindex="-1">Providers</h2><p>Requested models and recorded observations. Unknown values remain unavailable.</p>
+        <div id="providers" class="grid"></div>
+        <section id="provider-detail" class="detail" hidden><h3 id="provider-heading" tabindex="-1">Provider details</h3><div id="provider-detail-content" class="grid"></div><a href="#providers">Back to providers</a></section>
+        <h3>Request history</h3><label>Group by <select id="period"><option value="daily">Day</option><option value="weekly">Week</option><option value="monthly">Month</option></select></label>
+        <div id="history" class="grid"></div>
+      </section>
+      <section id="view-qwen" class="view" hidden>
+        <h2 id="heading-qwen" tabindex="-1">Local Qwen</h2><p>Runtime status and recorded evaluation evidence.</p>
+        <div id="qwen-qualification" class="grid"></div>
+        <section id="holdout-detail" class="detail" hidden><h3 id="holdout-heading" tabindex="-1">Holdout details</h3><div id="holdout-detail-content" class="grid"></div><a href="#qwen">Back to local Qwen</a></section>
+        <h3>Account profiles</h3><div id="accounts" class="grid"></div>
+      </section>
+      <section id="view-handoffs" class="view" hidden>
+        <h2 id="heading-handoffs" tabindex="-1">Handoffs</h2><p>Recorded checkpoint history.</p><div id="handoffs" class="grid"></div>
+        <section id="handoff-detail" class="detail" hidden><h3 id="handoff-heading" tabindex="-1">Recorded handoff</h3>
+          <pre id="handoff-body" class="document" aria-live="polite"></pre><a href="#handoffs">Back to handoffs</a></section>
+      </section>
+      <section id="view-resources" class="view" hidden>
+        <h2 id="heading-resources" tabindex="-1">System resources</h2><p>Latest local resource observations.</p><div id="resources" class="grid"></div>
+      </section>
+      <section id="view-settings" class="view" hidden>
+        <h2 id="heading-settings" tabindex="-1">Settings</h2><p>Console preferences and workspace configuration information.</p>
+        <button id="settings-theme" type="button">Toggle appearance</button>
+        <div id="settings-info" class="grid"></div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>

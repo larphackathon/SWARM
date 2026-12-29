@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SWARM Remote Console</title><link rel="stylesheet" href="/style.css"><script defer src="/remote.js"></script></head>
+<body><header><div><small>PAIRED DEVICE</small><h1>SWARM Remote Console</h1></div></header><main>
+<section><h2>Device pairing</h2><p>Enter the one-time code issued by the owner. This session expires after eight hours.</p><label for="code">Pairing code</label> <input id="code" autocomplete="off" type="password"> <button id="pair">Pair device</button></section>
+<p id="status" role="status">Not paired.</p><section><h2>Tasks</h2><div class="grid" id="tasks"></div></section>
+<section><h2>Providers</h2><div class="grid" id="providers"></div></section><section><h2>Device access</h2><button id="devices" disabled>List devices</button> <button id="stop" disabled>Stop remote execution</button><p>Select scopes for a new paired device.</p><div id="scopes"></div><button id="invite" disabled>Create pairing code</button><div id="device-list" class="grid"></div></section>
+</main></body></html>

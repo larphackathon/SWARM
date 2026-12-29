@@ -1,0 +1,35 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  tests:
+    # SWARM runs on Windows: keys use Windows encryption and commands use PowerShell.
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.14']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m unittest discover -s tests -v
+  static:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Secrets, personal paths and broken links
+        run: python scripts/audit_release.py
+      - name: Python syntax
+        run: python -m compileall -q scripts tests
+      - name: Interface syntax
+        run: |
+          for file in scripts/ide_assets/*.js scripts/swarm_core/dashboard_assets/*.js; do node --check "$file"; done
+          node --test tests/dashboard_ui.test.js

@@ -1,0 +1,9 @@
+{
+  "claude-sonnet": {"runtime":"claude", "model":"sonnet", "enabled":false, "verified":false, "roles":["lead","specialist"], "capabilities":[], "candidate_capabilities":["coding","debugging","tests","planning","review"], "ratings":{}},
+  "claude-opus": {"runtime":"claude", "model":"opus", "enabled":false, "verified":false, "roles":["specialist"], "capabilities":[], "candidate_capabilities":["architecture","reasoning","review"], "ratings":{}},
+  "gemini": {"runtime":"opencode", "model":"google/gemini-3-flash-preview", "enabled":false, "verified":false, "roles":["specialist"], "capabilities":[], "ratings":{}},
+  "copilot": {"runtime":"opencode", "model":"github-copilot/auto", "enabled":false, "verified":false, "roles":["specialist"], "capabilities":[], "ratings":{}},
+  "nvidia": {"runtime":"opencode", "model":"nvidia/nvidia/nemotron-3.5-lightning-30b-a3b", "enabled":false, "verified":false, "roles":["specialist"], "capabilities":[], "ratings":{}},
+  "muse": {"runtime": "local-muse", "model": "Muse-Glimmer-30B-KQuant-17GB-Q4_K_M", "enabled": false, "verified": false, "roles": ["specialist"], "capabilities": [], "candidate_capabilities": ["reasoning", "coding", "review", "planning"], "ratings": {}, "evidence": "config/provider-evidence/muse.json"},
+  "openrouter": {"runtime":"openrouter", "model":"qwen/qwen3-coder:free", "free_only":true, "enabled":false, "verified":false, "roles":["specialist"], "capabilities":[], "ratings":{}}
+}

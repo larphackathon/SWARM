@@ -1,0 +1,193 @@
+/* The SWARM website: the app's smoked glass, on a page made for reading. Colors, type and motion come from
+   tokens.css, which the app shares. The page is always dark, like the app when it is new. No scripts. */
+:root { --t-text: 16px; --section: 128px; }
+@view-transition { navigation: auto; }
+
+/* ---------- Base ---------- */
+*, ::before, ::after { box-sizing: border-box; }
+html { background: var(--void-0); scroll-padding-top: 104px; }
+body { margin: 0; color: var(--text); font: var(--t-text)/1.65 var(--font); -webkit-text-size-adjust: 100%; }
+h1, h2, h3, p, figure, dl, dd, blockquote { margin: 0; }
+h1, h2, h3, strong, b, dt, summary { font-weight: 500; }
+h1 { font-size: clamp(36px, 5vw, 64px); line-height: 1.08; letter-spacing: -.04em; word-spacing: .04em; text-wrap: balance; }
+h2 { font-size: clamp(27px, 3vw, 40px); line-height: 1.18; letter-spacing: -.032em; word-spacing: .04em; text-wrap: balance; }
+h3 { font-size: 17px; line-height: 1.4; letter-spacing: -.015em; }
+p, li, dd { max-width: 64ch; color: var(--soft); text-wrap: pretty; }
+a { color: var(--link); text-underline-offset: 4px; text-decoration-thickness: 1px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+a:hover { color: var(--text); text-decoration-color: currentColor; }
+code, time { font-family: var(--mono); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.wrap { width: min(1200px, 100% - 48px); margin-inline: auto; }
+.skip { position: fixed; top: -80px; left: 12px; z-index: 5; padding: 10px 18px; border-radius: var(--pill); background: var(--over); color: var(--text); }
+.skip:focus { top: 12px; }
+.fine { font-size: 14px; color: var(--muted); }
+
+/* ---------- Glass ----------
+   Light comes from behind the page and grazes the top left edge of every surface. */
+.aura, .grain { position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.aura { inset: -10%; background: radial-gradient(48% 52% at 64% 34%, var(--aura-core), transparent 70%), radial-gradient(40% 44% at 16% 84%, var(--aura-core), transparent 72%), radial-gradient(34% 40% at 90% 88%, var(--aura-halo), transparent 72%); }
+.grain { opacity: .022; mix-blend-mode: overlay; background: url(grain.svg); }
+.glass, .top, .button, details { position: relative; }
+:is(.glass, .top, .button, details)::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; padding: 1px; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(150deg, var(--rim-top) 0%, var(--rim-mid) 45%, var(--rim-bottom) 100%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glass { border-radius: var(--r4); background: var(--glass-tier-2); box-shadow: var(--shadow); }
+
+/* ---------- Header and buttons ---------- */
+.top { position: sticky; top: 16px; z-index: 3; display: flex; align-items: center; gap: 8px 28px; min-height: 60px; margin-top: 16px; padding: 0 12px 0 18px; border-radius: 30px; background: rgb(from var(--page) r g b / .82); backdrop-filter: var(--blur); box-shadow: var(--shadow); }
+.brand { display: flex; align-items: center; gap: 11px; color: var(--text); font-size: 16px; font-weight: 500; letter-spacing: .01em; text-decoration: none; }
+.top nav { display: flex; flex: 1; justify-content: center; gap: 2px; font-size: 14px; }
+.top .parts { flex: none; padding: 3px; border-radius: var(--pill); background: var(--void-1); box-shadow: inset 0 0 0 1px var(--line); }
+.top .parts a { padding: 5px 14px; font-weight: 500; }
+.top .parts [aria-current] { background: var(--glass-pill-active); box-shadow: var(--sheen); }
+.top nav a { padding: 7px 14px; border-radius: var(--pill); color: var(--muted); text-decoration: none; white-space: nowrap; }
+.top nav a:hover { background: var(--hover); color: var(--text); }
+.top nav [aria-current] { background: var(--selected); color: var(--text); }
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: var(--pill); overflow: hidden; background: var(--glass-pill-active); box-shadow: var(--sheen), 0 14px 34px -16px var(--aura-core); color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.button:hover { background-color: var(--glass-pill-hover); }
+.button.plain { background: var(--glass-pill-rest); }
+.button.plain:hover { background: var(--glass-pill-hover); }
+.button.small { min-height: 36px; padding: 0 18px; font-size: 14px; }
+.button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(from var(--text) r g b / .12) 50%, transparent 70%); translate: -101% 0; }
+.button.plain::after { display: none; }
+
+/* ---------- Opening: the promise, and the team at work on a real mission ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 56px 72px; align-items: center; padding: 88px 0 var(--section); }
+.hero > div > p { margin-top: 24px; font-size: 18px; }
+.hero > div > .fine { margin-top: 20px; font-size: 14px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.talk { padding: 26px; background: var(--glass-tier-1); }
+.talk h2 { font-size: 16px; line-height: 1.5; letter-spacing: -.012em; text-wrap: pretty; }
+.meta { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 10px; font: 12.5px/1.6 var(--mono); color: var(--muted); }
+.meta li { color: inherit; }
+.done::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 8px; border-radius: 50%; background: var(--ok); }
+.meta, .talk ol, .steps, .flow, .met { padding: 0; list-style: none; }
+.talk ol { margin: 20px 0 0; padding-top: 6px; border-top: 1px solid var(--line); }
+.talk ol li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 2px 12px; margin: 14px 0 0; }
+.talk b { grid-column: 2; font-size: 13px; color: var(--muted); }
+.face { grid-row: 2; align-self: end; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--glass-pill-active); box-shadow: var(--sheen); color: var(--soft); font-size: 11.5px; font-weight: 500; }
+.ai-mark { width: 60%; height: 60%; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .ai-mark .full { fill: currentColor; stroke: none; }
+.talk p { grid-column: 2; justify-self: start; padding: 11px 16px; border-radius: var(--r2) var(--r2) var(--r2) 4px; background: var(--glass-pill-rest); font-size: 14px; line-height: 1.5; }
+.talk code { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+
+/* ---------- Sections ---------- */
+section { padding-bottom: var(--section); }
+section > .lead { margin-top: 18px; font-size: 18px; }
+.panel { margin-top: 44px; padding: 40px; }
+/* What came back: the result beside the proof */
+.result { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 36px 64px; }
+.result h3 + *, .facts h3 + p { margin-top: 8px; }
+.result > div > * + h3 { margin-top: 28px; }
+.result p, .result li { font-size: 15px; }
+.result .fine { font-size: 14px; }
+.met li { position: relative; margin: 0; padding: 12px 0 12px 26px; border-bottom: 1px solid var(--line); }
+.met li:last-child { border: 0; }
+.met li::before { content: ""; position: absolute; left: 3px; top: 18px; width: 5px; height: 9px; border: solid var(--accent); border-width: 0 1.6px 1.6px 0; rotate: 45deg; }
+.met code { display: block; color: var(--muted); font-size: 12.5px; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px 64px; }
+#mission .facts { margin-top: 56px; }
+.facts p { font-size: 15px; }
+p.more { margin-top: 28px; }
+/* The five steps are the rail of a mission in the app */
+.steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 48px 0 0; }
+.steps li { position: relative; margin: 0; padding: 24px 20px 0 0; font-size: 15px; line-height: 1.6; }
+.steps li::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--accent), var(--shade-indicator-dim)); }
+.steps h3 { margin-bottom: 6px; color: var(--text); }
+.steps.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.get { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px 64px; align-items: center; }
+.get p { margin-top: 8px; font-size: 15px; } .get .fine { margin-top: 20px; font-size: 14px; } .get code { color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+.side { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 36px 64px; align-items: start; }
+.side h2 + p { margin-top: 18px; }
+.side p + p { margin-top: 18px; }
+.side > .glass { padding: 14px 32px; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th, td { padding: 17px 24px 17px 0; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; color: var(--soft); }
+tbody tr:last-child > * { border-bottom: 0; }
+th { font-weight: 500; color: var(--text); }
+thead th { color: var(--muted); font-size: 13px; }
+.side th[scope="row"] { min-width: 150px; }
+details { border-radius: var(--r4); background: var(--glass-tier-2); }
+details + details { margin-top: 10px; }
+details[open], details:hover { background: var(--glass-tier-3); }
+summary { display: flex; align-items: center; gap: 16px; padding: 16px 26px; border-radius: var(--r4); cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; rotate: 45deg; }
+[open] > summary::after { rotate: 225deg; margin-top: 4px; }
+details p { padding: 0 26px 22px; font-size: 15px; }
+pre { margin: 22px 0; padding: 16px 20px; border-radius: var(--r2); background: var(--void-1); box-shadow: inset 0 0 0 1px var(--line); overflow-x: auto; color: var(--text); font: 14px/1.65 var(--mono); }
+ul, ol { margin: 14px 0 0; padding-left: 20px; }
+li { margin: 6px 0; } li::marker { color: var(--muted); }
+.last { padding: 72px 40px; text-align: center; background: radial-gradient(60% 90% at 50% 0, var(--aura-core), transparent), var(--glass-tier-1); }
+.last p { margin: 18px auto 0; }
+.last pre { width: fit-content; max-width: 100%; margin: 30px auto 0; text-align: left; }
+.last .actions { justify-content: center; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: var(--section); padding: 28px 0 44px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
+.foot nav { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.foot a { color: var(--soft); text-decoration: none; }
+.foot a:hover { color: var(--text); text-decoration: underline; }
+
+/* ---------- Guides ---------- */
+.guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px 40px; align-items: start; padding-top: 48px; }
+.guide.alone { grid-template-columns: minmax(0, 860px); justify-content: center; } .guide .button { margin-top: 6px; }
+.guide aside { position: sticky; top: 108px; }
+.guide aside a { display: block; margin-bottom: 2px; padding: 9px 18px; border-radius: var(--pill); color: var(--muted); font-size: 15px; text-decoration: none; }
+.guide aside a:hover { background: var(--hover); color: var(--text); }
+.guide aside [aria-current] { background: var(--glass-pill-active); box-shadow: var(--sheen); color: var(--text); }
+.guide article { min-width: 0; padding: 48px 56px 56px; }
+.guide h1 { font-size: 38px; }
+.guide h2 { margin-top: 52px; font-size: 24px; letter-spacing: -.025em; }
+.guide h3 { margin-top: 32px; }
+.guide article p { margin-top: 14px; }
+.guide .scroll { margin-top: 18px; }
+.guide :not(pre) > code { padding: .1em .4em; border-radius: 6px; background: var(--glass-pill-rest); color: var(--text); font-size: .88em; overflow-wrap: anywhere; }
+
+/* ---------- Smaller windows ---------- */
+@media (max-width: 1000px) {
+  :root { --section: 88px; }
+  .hero, .side, .result, .get { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding-top: 56px; }
+  .top { flex-wrap: wrap; padding-block: 10px 8px; border-radius: var(--r4); }
+  .top .button { margin-left: auto; }
+  .top nav:not(.parts) { order: 2; flex: 0 0 100%; justify-content: start; overflow-x: auto; scrollbar-width: none; margin-inline: -8px; }
+  html { scroll-padding-top: 136px; }
+  .guide { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
+  .guide aside { position: static; } .guide aside nav { display: flex; flex-wrap: wrap; gap: 4px; } .guide aside a { padding: 7px 14px; }
+}
+@media (max-width: 640px) {
+  :root { --section: 72px; }
+  .wrap { width: calc(100% - 24px); }
+  .facts, .steps, .steps.four { grid-template-columns: minmax(0, 1fr); }
+  .steps { gap: 0; }
+  .steps li { padding: 0 0 26px 24px; }
+  .steps li::before { inset: 7px auto -3px 0; width: 4px; height: auto; background: var(--shade-indicator-dim); }
+  .steps li:last-child::before { bottom: 30px; }
+  .talk { padding: 20px 18px; } .panel { padding: 26px 20px; } .side > .glass { padding: 8px 20px; } .last { padding: 48px 20px; }
+  .side th[scope="row"] { min-width: 112px; } th, td { padding-right: 16px; }
+  .guide article { padding: 28px 20px 36px; }
+  .actions .button { flex: 1 1 100%; }
+  .top { padding-inline: 10px; } .top > .button { display: none; } .top .parts { margin-left: auto; } .top .parts a { padding: 5px 11px; }
+}
+
+/* ---------- Motion ----------
+   The team's messages arrive once, in the order they were said. Everything else answers the pointer. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  :root { interpolate-size: allow-keywords; }
+  .aura { animation: breathe 16s ease-in-out infinite alternate; }
+  a, .button, summary, details { transition: color var(--fast), background-color var(--slow), translate var(--slow) var(--ease), scale 90ms; }
+  .button:hover { translate: 0 -1px; }
+  .button:active { translate: 0 0; scale: .98; }
+  .button:hover::after { translate: 101% 0; transition: translate 700ms var(--ease); }
+  summary::after { transition: rotate var(--slow) var(--ease), margin var(--slow) var(--ease); }
+  details::details-content { height: 0; opacity: 0; overflow: clip; transition: height var(--glide) var(--ease), opacity var(--slow), content-visibility var(--glide) allow-discrete; }
+  details[open]::details-content { height: auto; opacity: 1; }
+  .talk ol li { animation: settle 420ms var(--ease) backwards; }
+  .talk li:nth-child(1) { animation-delay: 120ms; } .talk li:nth-child(2) { animation-delay: 240ms; } .talk li:nth-child(3) { animation-delay: 360ms; } .talk li:nth-child(4) { animation-delay: 480ms; } .talk li:nth-child(5) { animation-delay: 600ms; }
+}
+@media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
+@keyframes breathe { from { opacity: .94; } to { scale: 1.05; } }
+@keyframes settle { from { opacity: 0; translate: 0 8px; } }

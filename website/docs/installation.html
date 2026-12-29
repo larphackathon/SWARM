@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Installation | SWARM</title>
+  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+  <link rel="preload" href="../plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../tokens.css">
+  <link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<!-- Made from docs/INSTALLATION.md by scripts/build_site_docs.py. Edit the guide, not this page. -->
+<div class="aura"></div><div class="grain"></div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top wrap"><a class="brand" href="../index.html"><img src="../icon.svg" alt="" width="28" height="28">SWARM</a><nav class="parts" aria-label="Parts of this website"><a href="../index.html" aria-current="true">Introduction</a><a href="../app/index.html">Preview</a></nav>
+  <nav aria-label="Main"><a href="../index.html#mission">A mission</a><a href="../index.html#how">How it works</a><a href="../index.html#accounts">Accounts</a><a href="../index.html#security">Security</a><a href="../index.html#pricing">Pricing</a><a href="../releases.html">Releases</a><a href="using-swarm.html" aria-current="true">Guides</a></nav>
+  <a class="button small" href="installation.html">How to install</a></header>
+<main id="main" class="wrap guide">
+<aside><nav aria-label="Guides"><a href="installation.html" aria-current="page">Installation</a><a href="using-swarm.html">Using SWARM</a><a href="configuration.html">Configuration</a><a href="security.html">Security</a><a href="troubleshooting.html">Troubleshooting</a></nav></aside>
+<article class="glass">
+<h1>Installation</h1>
+<h2>1. Check Windows and Python</h2>
+<p>SWARM needs Windows 10 or 11 because it encrypts keys with Windows and runs tests with PowerShell. It needs Python 3.11 or newer and nothing else.</p>
+<pre tabindex="0"><code>py --version</code></pre>
+<p>If Python is missing, install it from <a href="https://www.python.org/downloads/">python.org</a>.</p>
+<h2>2. Get SWARM</h2>
+<p>Download <a href="https://swarm-workforce.vercel.app/download/SWARM.zip">SWARM.zip</a>, right-click it and choose <strong>Extract All</strong>. Pick a folder you own, such as <code>C:\Projects</code>. Avoid <code>Program Files</code>, where Windows blocks writing.</p>
+<h2>3. Start it</h2>
+<p>Double-click <strong>Start SWARM</strong> in the SWARM folder. It is the only file you need to open. If Windows shows a warning for a downloaded file, choose <strong>More info</strong>, then <strong>Run anyway</strong>, if you trust where the file came from.</p>
+<p>Your browser opens with a link that unlocks SWARM. Keep the black window open. Press Ctrl+C there to stop. SWARM adds nothing to Windows startup.</p>
+<p>If the window says that something is missing, it also says what to do. When port 8780 is in use, for example by another SWARM, the next free one is taken.</p>
+<p>To use an option, start it in PowerShell, in the SWARM folder:</p>
+<pre tabindex="0"><code>&amp; ".\Start SWARM.cmd" -Port 8790</code></pre>
+<div class="scroll"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>-Port 8790</code></td><td>Use another port</td></tr><tr><td><code>-NoBrowser</code></td><td>Print the link without opening it</td></tr></tbody></table></div>
+<h2>4. Connect a free account</h2>
+<p>Open <strong>AI accounts</strong> and choose <strong>Add an account</strong>. One is enough to start. Two or more let a mission continue when one runs out. <a href="configuration.html">Configuration</a> explains each provider. Press <strong>Test</strong> after saving.</p>
+<h2>5. Run a first mission</h2>
+<ol><li>Open <strong>Projects</strong>, type a name and press <strong>Create</strong>.</li><li>Press <strong>New mission</strong>, pick an example or describe a goal, then press <strong>Start mission</strong>.</li><li>Watch the plan, the specialists and the checks in the mission that opens.</li><li>When it says <strong>Done</strong>, open <strong>Outputs</strong> to see the files.</li></ol>
+<h2>Update or remove</h2>
+<p>To update, stop SWARM, replace the source files and start it again. Your projects, history and accounts are in <code>.auto-swarm</code>, which updates do not touch.</p>
+<p>To remove SWARM, first copy any projects you want from <code>.auto-swarm\workspaces</code>, then delete the SWARM folder. Revoke your keys on each provider's website, because deleting a file does not cancel a key.</p>
+<h2>Moving to a newer version</h2>
+<p>After its setup, SWARM looks for a new version once a day and tells you in the sidebar. Open <strong>Settings</strong>, read what is new under <strong>Updates</strong>, and press <strong>Update</strong>. SWARM downloads it from its website, compares it with the published SHA-256, tries whether it starts on this PC, and opens again. If anything goes wrong, the version before stays. <strong>Check for updates</strong> looks at once, and a switch there turns the daily look off.</p>
+<p>You can also do it by hand, for example from a copy without <strong>Updates</strong> in Settings. Your accounts, chats and projects lie in the SWARM folder, and a ZIP never holds any of them:</p>
+<ol><li>Close SWARM's black window.</li><li>Make a copy of the SWARM folder, so you can go back.</li><li>Extract the new ZIP to the place that holds the SWARM folder, and choose <strong>Replace the files in the destination</strong>.</li><li>Double-click <strong>Start SWARM</strong>. The version is under <strong>Settings</strong>.</li></ol>
+<p>Your keys work only in your own Windows account, so they do not move to another PC. All versions are on the <a href="https://swarm-workforce.vercel.app/releases.html">releases page</a>.</p>
+</article>
+</main>
+<footer class="wrap foot"><span>SWARM</span></footer>
+</body>
+</html>

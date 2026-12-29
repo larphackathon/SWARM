@@ -1,0 +1,20 @@
+/* The bar above the preview, and the room it needs. */
+@view-transition { navigation: auto; } /* as the introduction has, so that switching is smooth */
+:root { --bar: 52px; }
+.pv { position: fixed; inset: 0 0 auto; z-index: 30; display: flex; align-items: center; gap: 8px 16px; height: var(--bar); padding: 0 var(--gutter); border-bottom: 1px solid var(--line); background: var(--page); font-size: var(--t-small); }
+.pv p { flex: 1; min-width: 0; color: var(--soft); }
+.pv p strong { color: var(--text); }
+.pv nav { display: flex; gap: 2px; padding: 3px; border-radius: var(--pill); background: var(--void-1); box-shadow: inset 0 0 0 1px var(--line); }
+.pv nav a { padding: 5px 14px; border-radius: var(--pill); color: var(--muted); font-weight: 500; text-decoration: none; }
+.pv nav a:hover { color: var(--text); }
+.pv nav [aria-current] { background: var(--glass-pill-active); box-shadow: var(--sheen); color: var(--text); }
+.app { height: calc(100dvh - var(--bar)); margin-top: var(--bar); }
+.app ~ .peek { top: calc(var(--bar) + var(--outer)); }
+@media (max-width: 760px) {
+  .pv { gap: 12px; padding: 0 12px; }
+  .pv p { font-size: 12px; line-height: 1.35; }
+  .pv nav a { padding: 5px 11px; }
+  .app ~ .peek { inset: var(--bar) 0 0; }
+  .sidebar, .narrow .sidebar { top: var(--bar); }
+}
+@media (max-width: 760px) { .chat-side { top: var(--bar); } }
