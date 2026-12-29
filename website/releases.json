@@ -1,14 +1,14 @@
 {
   "about": "The versions of SWARM for Windows, newest first. SWARM's own update check can read this file. See https://swarm-workforce.vercel.app/releases.html",
-  "latest": "2.1.0",
+  "latest": "2.1.1",
   "releases": [
     {
       "version": "2.1.1",
       "date": "2026-12-29",
       "title": "Small fixes",
       "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.1.zip",
-      "sha256": "",
-      "size": 0,
+      "sha256": "66c14df011f2f686563ba2c775a334314c69e1b4867179ce91321843c8129d15",
+      "size": 1727823,
       "changes": [
         "A file that SWARM refuses now always comes with the reason, also on Windows.",
         "An account is shown as a problem only when its last 3 requests failed within the last hour.",
