@@ -43,16 +43,21 @@ code, time { font-family: var(--mono); }
 .top .parts { flex: none; padding: 3px; border-radius: var(--pill); background: var(--void-1); box-shadow: inset 0 0 0 1px var(--line); }
 .top .parts a { padding: 5px 14px; font-weight: 500; }
 .top .parts [aria-current] { background: var(--glass-pill-active); box-shadow: var(--sheen); }
-.top nav a { padding: 7px 14px; border-radius: var(--pill); color: var(--muted); text-decoration: none; white-space: nowrap; }
+.top nav a { padding: 7px 12px; border-radius: var(--pill); color: var(--muted); text-decoration: none; white-space: nowrap; }
 .top nav a:hover { background: var(--hover); color: var(--text); }
 .top nav [aria-current] { background: var(--selected); color: var(--text); }
-.button { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: var(--pill); overflow: hidden; background: var(--glass-pill-active); box-shadow: var(--sheen), 0 14px 34px -16px var(--aura-core); color: var(--text); font-size: 15px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+/* One main button in each part: light, so that it is found first. The others are glass. */
+.button { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 24px; border-radius: var(--pill); overflow: hidden; background: var(--glass-pill-active); box-shadow: var(--sheen); color: var(--text); font-size: 15px; font-weight: 500; line-height: 1.2; text-decoration: none; white-space: nowrap; }
 .button:hover { background-color: var(--glass-pill-hover); }
-.button.plain { background: var(--glass-pill-rest); }
-.button.plain:hover { background: var(--glass-pill-hover); }
-.button.small { min-height: 36px; padding: 0 18px; font-size: 14px; }
-.button::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 30%, rgb(from var(--text) r g b / .12) 50%, transparent 70%); translate: -101% 0; }
-.button.plain::after { display: none; }
+.button:focus-visible, .top nav a:focus-visible, summary:focus-visible { border-radius: var(--pill); }
+.button.main { background: linear-gradient(170deg, var(--text-1), var(--shade-indicator-bright)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .7), 0 12px 32px -12px rgb(from var(--shade-indicator-bright) r g b / .42); color: var(--page); font-weight: 600; }
+.button.main::before { display: none; }
+.button.main:hover { background: linear-gradient(170deg, white, var(--warn)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .8), 0 16px 38px -12px rgb(from var(--shade-indicator-bright) r g b / .6); color: var(--page); }
+.button.plain { background: var(--glass-pill-rest); box-shadow: inset 0 0 0 1px var(--edge); }
+.button.plain::before { display: none; }
+.button.plain:hover { background: var(--glass-pill-hover); box-shadow: inset 0 0 0 1px var(--field); }
+.button.small { min-height: 40px; padding: 0 18px; font-size: 14px; }
+.sign { flex: none; width: 18px; height: 18px; margin-left: -4px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ---------- Opening: the promise, and the team at work on a real mission ---------- */
 .hero { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 1fr); gap: 56px 72px; align-items: center; padding: 88px 0 var(--section); }
@@ -122,7 +127,7 @@ pre { margin: 22px 0; padding: 16px 20px; border-radius: var(--r2); background: 
 ul, ol { margin: 14px 0 0; padding-left: 20px; }
 li { margin: 6px 0; } li::marker { color: var(--muted); }
 .last { padding: 72px 40px; text-align: center; background: radial-gradient(60% 90% at 50% 0, var(--aura-core), transparent), var(--glass-tier-1); }
-.last p { margin: 18px auto 0; }
+.last p { margin: 18px auto 0; text-wrap: balance; }
 .last pre { width: fit-content; max-width: 100%; margin: 30px auto 0; text-align: left; }
 .last .actions { justify-content: center; }
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 32px; margin-top: var(--section); padding: 28px 0 44px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); }
@@ -132,7 +137,7 @@ li { margin: 6px 0; } li::marker { color: var(--muted); }
 
 /* ---------- Guides ---------- */
 .guide { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px 40px; align-items: start; padding-top: 48px; }
-.guide.alone { grid-template-columns: minmax(0, 860px); justify-content: center; } .guide .button { margin-top: 6px; }
+.guide.alone { grid-template-columns: minmax(0, 860px); justify-content: center; } .guide .button { margin-block: 6px 10px; }
 .guide aside { position: sticky; top: 108px; }
 .guide aside a { display: block; margin-bottom: 2px; padding: 9px 18px; border-radius: var(--pill); color: var(--muted); font-size: 15px; text-decoration: none; }
 .guide aside a:hover { background: var(--hover); color: var(--text); }
@@ -146,13 +151,16 @@ li { margin: 6px 0; } li::marker { color: var(--muted); }
 .guide :not(pre) > code { padding: .1em .4em; border-radius: 6px; background: var(--glass-pill-rest); color: var(--text); font-size: .88em; overflow-wrap: anywhere; }
 
 /* ---------- Smaller windows ---------- */
-@media (max-width: 1000px) {
+@media (max-width: 1160px) {
+  .top { column-gap: 14px; } .top nav a { padding-inline: 9px; } .top .parts a { padding-inline: 12px; }
+}
+@media (max-width: 1060px) {
   :root { --section: 88px; }
   .hero, .side, .result, .get { grid-template-columns: minmax(0, 1fr); }
   .hero { padding-top: 56px; }
   .top { flex-wrap: wrap; padding-block: 10px 8px; border-radius: var(--r4); }
   .top .button { margin-left: auto; }
-  .top nav:not(.parts) { order: 2; flex: 0 0 100%; justify-content: start; overflow-x: auto; scrollbar-width: none; margin-inline: -8px; }
+  .top nav:not(.parts) { order: 2; flex: 0 0 100%; justify-content: start; overflow-x: auto; scrollbar-width: none; margin-inline: -8px; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
   html { scroll-padding-top: 136px; }
   .guide { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
   .guide aside { position: static; } .guide aside nav { display: flex; flex-wrap: wrap; gap: 4px; } .guide aside a { padding: 7px 14px; }
@@ -168,7 +176,7 @@ li { margin: 6px 0; } li::marker { color: var(--muted); }
   .talk { padding: 20px 18px; } .panel { padding: 26px 20px; } .side > .glass { padding: 8px 20px; } .last { padding: 48px 20px; }
   .side th[scope="row"] { min-width: 112px; } th, td { padding-right: 16px; }
   .guide article { padding: 28px 20px 36px; }
-  .actions .button { flex: 1 1 100%; }
+  .actions .button { flex: 1 1 100%; } .get .button { width: 100%; }
   .top { padding-inline: 10px; } .top > .button { display: none; } .top .parts { margin-left: auto; } .top .parts a { padding: 5px 11px; }
 }
 
@@ -178,10 +186,9 @@ li { margin: 6px 0; } li::marker { color: var(--muted); }
   html { scroll-behavior: smooth; }
   :root { interpolate-size: allow-keywords; }
   .aura { animation: breathe 16s ease-in-out infinite alternate; }
-  a, .button, summary, details { transition: color var(--fast), background-color var(--slow), translate var(--slow) var(--ease), scale 90ms; }
+  a, .button, summary, details { transition: color var(--fast), background-color var(--slow), box-shadow var(--slow), translate var(--slow) var(--ease), scale 90ms; }
   .button:hover { translate: 0 -1px; }
   .button:active { translate: 0 0; scale: .98; }
-  .button:hover::after { translate: 101% 0; transition: translate 700ms var(--ease); }
   summary::after { transition: rotate var(--slow) var(--ease), margin var(--slow) var(--ease); }
   details::details-content { height: 0; opacity: 0; overflow: clip; transition: height var(--glide) var(--ease), opacity var(--slow), content-visibility var(--glide) allow-discrete; }
   details[open]::details-content { height: auto; opacity: 1; }

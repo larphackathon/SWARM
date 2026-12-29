@@ -60,6 +60,17 @@ class SiteTests(unittest.TestCase):
                     if anchor and found in pages:
                         self.assertIn(anchor, pages[found].ids)
 
+    def test_every_page_has_a_picture_for_its_link(self):
+        data = (WEB / site.SHARE).read_bytes()
+        self.assertTrue(data.startswith(b"\xff\xd8") and len(data) < 300_000)
+        for path in [*WEB.glob("*.html"), *WEB.glob("docs/*.html"), WEB / "app" / "index.html"]:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(page=path.name):
+                self.assertEqual(text.count(f'property="og:image" content="{site.SITE}{site.SHARE}"'), 1)
+                address = "" if path.name == "index.html" and path.parent == WEB else path.relative_to(WEB).as_posix()
+                self.assertIn(f'property="og:url" content="{site.SITE}{address}"', text)
+                self.assertIn('name="twitter:card" content="summary_large_image"', text)
+
     def test_the_download_is_the_file_the_page_describes(self):
         known = json.loads((WEB / "releases.json").read_text(encoding="utf-8"))
         newest = known["releases"][0]

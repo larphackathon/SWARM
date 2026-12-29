@@ -1,6 +1,7 @@
 # Same line endings on every system, so file hashes match.
 * text=auto eol=lf
 *.png binary
+*.jpg binary
 *.woff2 binary
 *.webp binary
 *.zip binary
