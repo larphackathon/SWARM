@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.1.2 (2026-12-29)
+
+- Overview uses the whole width: your missions are below your AIs, with their full titles.
+- All account boxes have the same width, whichever provider they belong to.
+- Settings and Apps use two columns on a wide window.
+- The guides say which checks need the repository from GitHub, because the ZIP has no tests.
+  `scripts/audit_release.py` now also runs in a downloaded copy, and checks the files in it.
+
+## 2.1.1 (2026-12-29)
+
+- A file that SWARM refuses now always comes with the reason, also on Windows.
+- An account is shown as a problem only when its last 3 requests failed within the last hour.
+- A page you scroll fades out below the notice about a limit, instead of being cut off there.
+- Firefox shows the thin dark scrollbars too.
+
 ## 2.1.0 (2026-12-29)
 
 - Find the AI programs on this PC, under **AI accounts** and in the first setup: Claude Code, Codex,

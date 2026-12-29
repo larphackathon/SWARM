@@ -4,6 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Releases | SWARM</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SWARM">
+  <meta property="og:title" content="Releases | SWARM">
+  <meta property="og:description" content="Every version of SWARM, what changed in it, and the download.">
+  <meta property="og:url" content="https://swarm-workforce.vercel.app/releases.html">
+  <meta property="og:image" content="https://swarm-workforce.vercel.app/share-swarm.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The SWARM sign of three joined rings, and the words: An AI workforce that builds software on your own PC">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="preload" href="plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="tokens.css">
@@ -20,10 +31,18 @@
 <article class="glass">
 <h1>Releases</h1>
 <p>Your accounts, chats and projects stay when you <a href="docs/installation.html">move to a newer version</a>.</p>
+<h2 id="v2.1.2">SWARM 2.1.2</h2>
+<p class="fine"><time datetime="2026-12-29">2026-12-29</time></p>
+<p>Better use of the window, and small fixes.</p>
+<p><a class="button main" href="download/SWARM-2.1.2.zip" download><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Download SWARM-2.1.2.zip</a></p>
+<ul><li>Overview uses the whole width: your missions are below your AIs, with their full titles.</li><li>All account boxes have the same width, whichever provider they belong to.</li><li>Settings and Apps use two columns on a wide window.</li><li>A file that SWARM refuses now always comes with the reason, also on Windows.</li><li>An account is shown as a problem only when its last 3 requests failed within the last hour.</li><li>A page you scroll fades out below the notice about a limit, instead of being cut off there.</li><li>Firefox shows the thin dark scrollbars too.</li><li>The guides say which checks need the repository from GitHub, and the release check also runs in a downloaded copy.</li></ul>
+<h3>Not ready, or not tested yet</h3>
+<ul><li>GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.</li><li>GitHub is tested with a real account. Notion, Linear, Todoist, Supabase, Sentry and Hugging Face are tested with stand-ins only.</li><li>Letting an AI use apps on your PC is not ready.</li><li>Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.</li><li>Windows may warn about the download, because it is new and not signed.</li></ul>
+<p class="fine">1.6 MB. SHA-256:</p><p><code>122166c907a90f05c88374d69d2e80a41b0121f18c8a6d3f1572196ae3243c5e</code></p>
 <h2 id="v2.1.0">SWARM 2.1.0</h2>
 <p class="fine"><time datetime="2026-12-29">2026-12-29</time></p>
 <p>Connect your apps, and find the AI programs on your PC.</p>
-<p><a class="button" href="download/SWARM-2.1.0.zip" download>Download SWARM-2.1.0.zip</a></p>
+<p><a class="button plain" href="download/SWARM-2.1.0.zip" download><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Download SWARM-2.1.0.zip</a></p>
 <ul><li>SWARM finds Claude Code, Codex, GitHub Copilot and Google Antigravity on your PC, and shows how to get or sign in to each one.</li><li>GitHub Copilot can answer in the chat when you ask it. It uses the AI credits of your own Copilot plan.</li><li>Connect GitHub, Notion, Linear, Todoist, Supabase, Sentry, Hugging Face and other apps, and ask about them in the chat.</li><li>Before SWARM changes something in an app, it shows exactly what it would send and waits for your yes.</li><li>Create a pull request from the Git page once GitHub is connected.</li></ul>
 <h3>Not ready, or not tested yet</h3>
 <ul><li>GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.</li><li>GitHub is tested with a real account. Notion, Linear, Todoist, Supabase, Sentry and Hugging Face are tested with stand-ins only.</li><li>Letting an AI use apps on your PC is not ready.</li><li>Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.</li><li>Windows may warn about the download, because it is new and not signed.</li></ul>
@@ -31,7 +50,7 @@
 <h2 id="v2.0.1">SWARM 2.0.1</h2>
 <p class="fine"><time datetime="2026-12-29">2026-12-29</time></p>
 <p>Antigravity answers, and chats keep their AI.</p>
-<p><a class="button" href="download/SWARM-2.0.1.zip" download>Download SWARM-2.0.1.zip</a></p>
+<p><a class="button plain" href="download/SWARM-2.0.1.zip" download><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Download SWARM-2.0.1.zip</a></p>
 <ul><li>Google Antigravity answers again, with its version 1.5.22 or later.</li><li>The AI that answered last also answers a short follow-up, until you choose another one or it cannot answer.</li><li>An AI that takes over reads the last answer in full, and knows who gave it.</li><li>Claude looks on the web when you ask for a link, a download, news or a price. That uses your Claude plan.</li><li>A link that an AI wrote from memory is marked as not checked.</li></ul>
 <h3>Not ready, or not tested yet</h3>
 <ul><li>Letting an AI use apps on your PC is not ready.</li><li>Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.</li><li>Windows may warn about the download, because it is new and not signed.</li></ul>
@@ -39,7 +58,7 @@
 <h2 id="v2.0.0">SWARM 2.0.0</h2>
 <p class="fine"><time datetime="2026-12-29">2026-12-29</time></p>
 <p>The first version to download.</p>
-<p><a class="button" href="download/SWARM-2.0.0.zip" download>Download SWARM-2.0.0.zip</a></p>
+<p><a class="button plain" href="download/SWARM-2.0.0.zip" download><svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>Download SWARM-2.0.0.zip</a></p>
 <ul><li>Start with a double-click on Start SWARM. A downloaded copy starts, and its window stays open to say what is missing.</li><li>A new copy is empty. It asks before it uses a signed-in program, a key or a model that it finds on your PC.</li><li>Connect FreeLLMAPI, free keys, your own Claude Code or Codex, keys that bill each use, and models on your PC.</li><li>Choose who answers in the chat, such as Claude Opus, Sonnet or Haiku, or ask one by name.</li><li>See how much of each limit is used. Below 10% SWARM warns you and prepares the change to another AI.</li><li>Send files, folders and photos with a message. Files that may hold keys are left out.</li><li>Open links in an answer with a click.</li><li>Update SWARM from its own Settings, after it shows you what is new.</li></ul>
 <h3>Not ready, or not tested yet</h3>
 <ul><li>Letting an AI use apps on your PC is not ready.</li><li>Google Antigravity can be added, but does not answer. Version 2.0.1 fixes that.</li><li>Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.</li><li>Windows may warn about the download, because it is new and not signed.</li></ul>

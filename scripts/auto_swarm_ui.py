@@ -1777,6 +1777,8 @@ class SwarmHandler(BaseHTTPRequestHandler):
         first = lambda k: (q.get(k) or [""])[0]  # noqa: E731
         try:
             if not self._is_owner():
+                if 0 <= length <= 524288:
+                    self.rfile.read(length)  # unread data would make Windows drop the connection before the answer arrives
                 self.close_connection = True
                 self._send_json(401, {"error": "Locked. Open the link in the window where SWARM runs.", "locked": True})
                 return

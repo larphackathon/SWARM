@@ -7,6 +7,7 @@ requests that were really made.
 from __future__ import annotations
 
 import threading
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 import auto_swarm as engine
@@ -145,6 +146,16 @@ def _local(rid: str) -> dict[str, Any]:
             "doing": "Starting" if s["state"] == "starting" else "Working" if s["state"] == "busy" else None}
 
 
+def _failing(mine: list[dict[str, Any]]) -> bool:
+    """The last 3 requests failed, and that was within the hour. Older failures say nothing about now."""
+    if len(mine) < 3 or any(r.get("ok") for r in mine[-3:]):
+        return False
+    try:
+        return datetime.now(timezone.utc) - datetime.fromisoformat(str(mine[-1].get("at"))) < timedelta(hours=1)
+    except (ValueError, TypeError):
+        return True
+
+
 def _account(a: dict[str, Any], state: dict[str, Any], ready: dict[str, list[dict[str, Any]]], ledger: list[dict[str, Any]]) -> dict[str, Any]:
     """One connected account: its own state first, then its models, then how the last requests went."""
     mine = [r for r in ledger if r.get("account_id") == a["id"]][-5:]
@@ -171,7 +182,7 @@ def _account(a: dict[str, Any], state: dict[str, Any], ready: dict[str, list[dic
         now, until = ("resting", rests[0][0]) if rests else ("problem", None)
         why = "All its free models are resting after a limit or an error." if rests else "None of its free models can be used now."
         fix = None if rests else _fix("See its models", "models")
-    elif len(mine) >= 3 and not any(r.get("ok") for r in mine[-3:]):
+    elif _failing(mine):
         may_try = True  # the owner may still choose it, or it could never show that it works again
         now, why, fix = "problem", f"The last 3 requests failed: {WHY.get(str(mine[-1].get('error')), 'the provider reported an error')}.", _fix("Check the account", "accounts")
     model = str((last or {}).get("actual_model") or (last or {}).get("requested_model") or (usable[0]["model"] if usable else "")) or None

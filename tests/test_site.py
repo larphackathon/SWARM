@@ -2,7 +2,9 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 import zipfile
 from html.parser import HTMLParser
@@ -59,6 +61,25 @@ class SiteTests(unittest.TestCase):
                     self.assertTrue(found.is_file() and found.is_relative_to(WEB.resolve()))
                     if anchor and found in pages:
                         self.assertIn(anchor, pages[found].ids)
+
+    def test_every_page_has_a_picture_for_its_link(self):
+        data = (WEB / site.SHARE).read_bytes()
+        self.assertTrue(data.startswith(b"\xff\xd8") and len(data) < 300_000)
+        for path in [*WEB.glob("*.html"), *WEB.glob("docs/*.html"), WEB / "app" / "index.html"]:
+            text = path.read_text(encoding="utf-8")
+            with self.subTest(page=path.name):
+                self.assertEqual(text.count(f'property="og:image" content="{site.SITE}{site.SHARE}"'), 1)
+                address = "" if path.name == "index.html" and path.parent == WEB else path.relative_to(WEB).as_posix()
+                self.assertIn(f'property="og:url" content="{site.SITE}{address}"', text)
+                self.assertIn('name="twitter:card" content="summary_large_image"', text)
+
+    def test_the_release_check_runs_in_a_downloaded_copy(self):
+        file = WEB / "download" / f"SWARM-{json.loads((WEB / 'releases.json').read_text(encoding='utf-8'))['latest']}.zip"
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(file) as z:
+            z.extractall(folder)
+            done = subprocess.run([sys.executable, "scripts/audit_release.py"], cwd=Path(folder) / "SWARM", capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("downloaded copy", done.stdout)
 
     def test_the_download_is_the_file_the_page_describes(self):
         known = json.loads((WEB / "releases.json").read_text(encoding="utf-8"))

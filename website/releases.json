@@ -1,7 +1,32 @@
 {
   "about": "The versions of SWARM for Windows, newest first. SWARM's own update check can read this file. See https://swarm-workforce.vercel.app/releases.html",
-  "latest": "2.1.0",
+  "latest": "2.1.2",
   "releases": [
+    {
+      "version": "2.1.2",
+      "date": "2026-12-29",
+      "title": "Better use of the window, and small fixes",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.2.zip",
+      "sha256": "122166c907a90f05c88374d69d2e80a41b0121f18c8a6d3f1572196ae3243c5e",
+      "size": 1728906,
+      "changes": [
+        "Overview uses the whole width: your missions are below your AIs, with their full titles.",
+        "All account boxes have the same width, whichever provider they belong to.",
+        "Settings and Apps use two columns on a wide window.",
+        "A file that SWARM refuses now always comes with the reason, also on Windows.",
+        "An account is shown as a problem only when its last 3 requests failed within the last hour.",
+        "A page you scroll fades out below the notice about a limit, instead of being cut off there.",
+        "Firefox shows the thin dark scrollbars too.",
+        "The guides say which checks need the repository from GitHub, and the release check also runs in a downloaded copy."
+      ],
+      "known": [
+        "GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.",
+        "GitHub is tested with a real account. Notion, Linear, Todoist, Supabase, Sentry and Hugging Face are tested with stand-ins only.",
+        "Letting an AI use apps on your PC is not ready.",
+        "Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.",
+        "Windows may warn about the download, because it is new and not signed."
+      ]
+    },
     {
       "version": "2.1.0",
       "date": "2026-12-29",

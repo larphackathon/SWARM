@@ -2,6 +2,9 @@
 
 SWARM uses the Python standard library and plain JavaScript. There is no build step.
 
+Work in a copy of the repository from GitHub. The ZIP that people download has only what
+SWARM needs to run: no tests, no website and no release tools.
+
 ## Two systems in one repository
 
 | System | Code | Notes |

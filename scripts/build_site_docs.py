@@ -93,6 +93,16 @@ def convert(source: str) -> str:
             out.append(f"<p>{inline(' '.join(line.strip() for line in block))}</p>")
     return "\n".join(out)
 
+SITE, SHARE = "https://swarm-workforce.vercel.app/", "share-swarm.jpg"  # chat apps keep a picture for long: a new one gets a new name
+DOWNLOAD = '''<svg class="sign" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m-5-4.5 5 5 5-5M5 20h14"/></svg>'''
+
+
+def card(title: str, text: str, address: str) -> str:
+    """What a chat app shows for a link to a page. Its addresses have to be complete."""
+    facts = {"og:type": "website", "og:site_name": "SWARM", "og:title": title, "og:description": text, "og:url": SITE + address, "og:image": SITE + SHARE, "og:image:type": "image/jpeg",
+             "og:image:width": "1200", "og:image:height": "630", "og:image:alt": "The SWARM sign of three joined rings, and the words: An AI workforce that builds software on your own PC"}
+    return "".join(f'  <meta property="{k}" content="{html.escape(v)}">\n' for k, v in facts.items()) + '  <meta name="twitter:card" content="summary_large_image">\n'
+
 
 def page(name: str) -> str:
     slug, title = GUIDES[name]
@@ -104,7 +114,7 @@ def page(name: str) -> str:
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>{title} | SWARM</title>
-  <link rel="icon" href="../icon.svg" type="image/svg+xml">
+{card(title + " | SWARM", "A guide to SWARM, an AI workforce that builds software on your own PC.", "docs/" + slug + ".html")}  <link rel="icon" href="../icon.svg" type="image/svg+xml">
   <link rel="preload" href="../plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../tokens.css">
   <link rel="stylesheet" href="../site.css">
@@ -131,13 +141,14 @@ def page(name: str) -> str:
 def releases() -> str:
     """The page of all versions, from website/releases.json, in the frame of a guide."""
     known, out = json.loads((ROOT / "website" / "releases.json").read_text(encoding="utf-8")), ["<h1>Releases</h1>", "<p>Your accounts, chats and projects stay when you <a href=\"docs/installation.html\">move to a newer version</a>.</p>"]
-    for r in known["releases"]:
+    for n, r in enumerate(known["releases"]):
         items = lambda rows: "<ul>" + "".join(f"<li>{html.escape(x)}</li>" for x in rows) + "</ul>"  # noqa: E731
         file = r["zip"].rsplit("/", 1)[1]
         out += [f'<h2 id="v{r["version"]}">SWARM {r["version"]}</h2>', f'<p class="fine"><time datetime="{r["date"]}">{r["date"]}</time></p>', f'<p>{html.escape(r["title"])}.</p>',
-                f'<p><a class="button" href="download/{file}" download>Download {file}</a></p>', items(r["changes"]), "<h3>Not ready, or not tested yet</h3>", items(r["known"]),
+                f'<p><a class="button {"plain" if n else "main"}" href="download/{file}" download>{DOWNLOAD}Download {file}</a></p>', items(r["changes"]), "<h3>Not ready, or not tested yet</h3>", items(r["known"]),
                 f'<p class="fine">{r["size"] / 1048576:.1f} MB. SHA-256:</p><p><code>{r["sha256"]}</code></p>']
     text = page("INSTALLATION.md").replace("../", "").replace("<title>Installation |", "<title>Releases |")
+    text = text.replace(card("Installation | SWARM", "A guide to SWARM, an AI workforce that builds software on your own PC.", "docs/installation.html"), card("Releases | SWARM", "Every version of SWARM, what changed in it, and the download.", "releases.html"))
     text = re.sub(r"<!-- Made from.*?-->", "<!-- Made from website/releases.json by scripts/build_site_docs.py. -->", text)
     text = re.sub(r"<aside>.*?</aside>\n", "", text, flags=re.S).replace('class="wrap guide"', 'class="wrap guide alone"')
     text = re.sub(r'<article class="glass">.*?</article>', lambda _: '<article class="glass">\n' + "\n".join(out) + "\n</article>", text, flags=re.S)
@@ -149,7 +160,7 @@ def preview() -> str:
     """The app's page, with the bar above it and preview.js in place of the program."""
     text = (ASSETS / "index.html").read_text(encoding="utf-8")
     text = re.sub(r'"/static/(tokens\.css|icon\.svg)"', r'"../\1"', text)
-    text = text.replace('"/static/', '"').replace("<title>SWARM</title>", "<title>Preview | SWARM</title>")
+    text = text.replace('"/static/', '"').replace("<title>SWARM</title>", "<title>Preview | SWARM</title>\n" + card("Preview | SWARM", "Look around the SWARM app with sample data. Nothing runs here.", "app/index.html").rstrip())
     text = text.replace('<link rel="stylesheet" href="style.css">', '<link rel="stylesheet" href="style.css">\n  <link rel="stylesheet" href="preview.css">')
     skip = '  <a class="skip" href="#main">Skip to the page</a>\n'
     text = text.replace(skip, "").replace("<body>\n", "<body>\n" + skip + "<!-- Made from scripts/ide_assets/index.html by scripts/build_site_docs.py. -->\n" + BAR)

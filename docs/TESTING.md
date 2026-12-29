@@ -1,6 +1,8 @@
 # Testing
 
-Run everything from the repository folder. Use Python 3.11 or newer.
+These checks are for people who change SWARM. They need a copy of the repository from
+GitHub: the ZIP that people download has no `tests` folder. Run everything from the
+repository folder, with Python 3.11 or newer.
 
 ```powershell
 py -m unittest discover -s tests
