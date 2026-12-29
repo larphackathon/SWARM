@@ -30,7 +30,7 @@ function openPage() {
   for (const a of document.querySelectorAll('[data-view]')) { if (a.dataset.view === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
   groupOpen(!!document.querySelector('.nav-group[data-group] [aria-current]') || localStorage.getItem('swarm-more') === 'open', false);
   for (const v of document.querySelectorAll('.view')) v.classList.toggle('on', v.id === 'view-' + next);
-  if (!same) { $('view-' + next).scrollTop = 0; slide(before, navMark(), '::before'); }
+  if (!same) { $('view-' + next).scrollTop = 0; $('view-' + next).classList.remove('under'); slide(before, navMark(), '::before'); }
   const tab = tabMark();
   drawHead();
   if (same) slide(tab, tabMark(), '::after');
@@ -321,6 +321,7 @@ $('codeArea').addEventListener('input', () => {
   }
   updateGutter();
 });
+addEventListener('scroll', e => { if (e.target.matches?.('.view.scroll')) e.target.classList.toggle('under', e.target.scrollTop > 4); }, {capture: true, passive: true});
 $('codeArea').addEventListener('scroll', () => { $('lineGutter').scrollTop = $('codeArea').scrollTop; });
 
 function renderEditorTabsOnlyDirty() {
