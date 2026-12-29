@@ -6,6 +6,7 @@ import sys
 import threading
 import time
 import unittest
+from datetime import datetime, timedelta, timezone
 import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -158,6 +159,15 @@ report = next(a.split('=', 1)[1] for a in args if a.startswith('--usage-output-f
 Path(report).write_text(json.dumps({'totalNanoAiu': 38530000, 'modelMetrics': {'mai-code-2-flash': {'usage': {'inputTokens': 3518, 'outputTokens': 67}}}}) if mode == 'ok' else 'not json')
 print("Hello from Copilot.")
 '''
+
+
+class OldFailures(unittest.TestCase):
+    def test_only_fresh_failures_make_an_account_a_problem(self):
+        a = {"id": "env:openrouter", "name": "OpenRouter", "provider": "openrouter", "source": "env", "enabled": True, "status": "connected", "auto_paid": False}
+        for hours, says in ((0.1, "problem"), (25, "ready")):
+            at = (datetime.now(timezone.utc) - timedelta(hours=hours)).isoformat()
+            row = ais._account(a, {}, {"openrouter": [{"model": "m:free"}]}, [{"account_id": a["id"], "ok": False, "error": "rate_limited", "at": at}] * 4)
+            self.assertEqual((row["state"], row["can_answer"]), (says, True))
 
 
 class Copilot(Base):

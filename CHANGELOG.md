@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.1 (2026-12-29)
+
+- A file that SWARM refuses now always comes with the reason, also on Windows.
+- An account is shown as a problem only when its last 3 requests failed within the last hour.
+- A page you scroll fades out below the notice about a limit, instead of being cut off there.
+- Firefox shows the thin dark scrollbars too.
+
 ## 2.1.0 (2026-12-29)
 
 - Find the AI programs on this PC, under **AI accounts** and in the first setup: Claude Code, Codex,

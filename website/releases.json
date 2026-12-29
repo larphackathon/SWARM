@@ -3,6 +3,27 @@
   "latest": "2.1.0",
   "releases": [
     {
+      "version": "2.1.1",
+      "date": "2026-12-29",
+      "title": "Small fixes",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.1.zip",
+      "sha256": "",
+      "size": 0,
+      "changes": [
+        "A file that SWARM refuses now always comes with the reason, also on Windows.",
+        "An account is shown as a problem only when its last 3 requests failed within the last hour.",
+        "A page you scroll fades out below the notice about a limit, instead of being cut off there.",
+        "Firefox shows the thin dark scrollbars too."
+      ],
+      "known": [
+        "GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.",
+        "GitHub is tested with a real account. Notion, Linear, Todoist, Supabase, Sentry and Hugging Face are tested with stand-ins only.",
+        "Letting an AI use apps on your PC is not ready.",
+        "Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.",
+        "Windows may warn about the download, because it is new and not signed."
+      ]
+    },
+    {
       "version": "2.1.0",
       "date": "2026-12-29",
       "title": "Connect your apps, and find the AI programs on your PC",
