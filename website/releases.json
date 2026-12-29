@@ -1,14 +1,14 @@
 {
   "about": "The versions of SWARM for Windows, newest first. SWARM's own update check can read this file. See https://swarm-workforce.vercel.app/releases.html",
-  "latest": "2.1.1",
+  "latest": "2.1.2",
   "releases": [
     {
       "version": "2.1.2",
       "date": "2026-12-29",
       "title": "Better use of the window, and small fixes",
       "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.2.zip",
-      "sha256": "",
-      "size": 0,
+      "sha256": "122166c907a90f05c88374d69d2e80a41b0121f18c8a6d3f1572196ae3243c5e",
+      "size": 1728906,
       "changes": [
         "Overview uses the whole width: your missions are below your AIs, with their full titles.",
         "All account boxes have the same width, whichever provider they belong to.",
