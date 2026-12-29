@@ -75,7 +75,8 @@ and [remote setup](REMOTE.md) for operational details and limitations.
 See [the runbook](RUNBOOK.md) and [architecture](ARCHITECTURE.md).
 See [security](../SECURITY.md) and [contributing](../CONTRIBUTING.md).
 See [testing](TESTING.md) for verification instructions and limitations.
-Run `py -m unittest discover -s tests -v` for local tests.
+In a copy of the repository, run `py -m unittest discover -s tests -v` for local tests.
+The ZIP has no tests.
 
 ## SWARM practical prototype
 

@@ -183,12 +183,14 @@ problem, see [SECURITY.md](SECURITY.md).
 
 ## For developers
 
-SWARM is plain Python and JavaScript, with no packages and no build step. The tests use
-made-up model answers, so they need no keys and contact no provider.
+SWARM is plain Python and JavaScript, with no packages and no build step. The tests and
+the release tools are in the repository on GitHub, not in the ZIP. From a copy of the repository:
 
 ```powershell
 py -m unittest discover -s tests
 ```
+
+The tests use made-up model answers, so they need no keys and contact no provider.
 
 [Development](docs/DEVELOPMENT.md) explains the code, [testing](docs/TESTING.md) the checks,
 and [CONTRIBUTING.md](CONTRIBUTING.md) how to propose a change. The older command line

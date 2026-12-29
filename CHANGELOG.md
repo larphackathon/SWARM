@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.2 (2026-12-29)
+
+- Overview uses the whole width: your missions are below your AIs, with their full titles.
+- All account boxes have the same width, whichever provider they belong to.
+- Settings and Apps use two columns on a wide window.
+- The guides say which checks need the repository from GitHub, because the ZIP has no tests.
+  `scripts/audit_release.py` now also runs in a downloaded copy, and checks the files in it.
+
 ## 2.1.1 (2026-12-29)
 
 - A file that SWARM refuses now always comes with the reason, also on Windows.

@@ -254,13 +254,10 @@ function drawOverview() {
   if (S.view !== 'overview') return;
   if (!S.state) return paint($('view-overview'), skeleton(6));
   const needs = needsYou(), rows = S.runs.filter(GROUPS[L.show][1]).sort((a, b) => (b.status === 'running') - (a.status === 'running'));
-  paint($('view-overview'), `<div class="split-page"><div>
-      ${needs.length ? `<section class="stack" data-k="needs" aria-label="Needs you">${needs.join('')}</section>` : ''}
-      ${aiPanel()}
-      ${S.runs.length ? `<div class="stream-head" data-k="head">${chips(S.runs, 'mission-show')}<span class="grow"></span><a class="link" href="#missions">All missions</a></div>${rows.length ? stream(rows.slice(0, 7), 'overview') : empty('Nothing here', 'Choose All to see every mission.')}` : firstSteps()}
-    </div><div>
-      ${rhythm()}${controls()}
-    </div></div>`);
+  const few = (AI.list?.length ?? 9) < 4; // a short list has room for the rhythm below it, so that both sides end together
+  paint($('view-overview'), `${needs.length ? `<section class="stack" data-k="needs" aria-label="Needs you">${needs.join('')}</section>` : ''}
+    <div class="split-page even" data-k="now"><div>${aiPanel()}${few ? rhythm() : ''}</div><div>${few ? '' : rhythm()}${controls()}</div></div>
+    ${S.runs.length ? `<div class="stream-head" data-k="head">${chips(S.runs, 'mission-show')}<span class="grow"></span><a class="link" href="#missions">All missions</a></div>${rows.length ? stream(rows.slice(0, 7), 'overview') : empty('Nothing here', 'Choose All to see every mission.')}` : firstSteps()}`);
 }
 PAGES.overview = {title: 'Overview', note: 'Which AIs can work now, what is running, and what needs you.',
   open() { drawOverview(); this.tick(); }, tick() { drawOverview(); readAis().then(drawOverview); readOperator().then(drawOverview); learn(S.runs, drawOverview); }, escape: closePeek};

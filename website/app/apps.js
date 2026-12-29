@@ -45,9 +45,10 @@ PAGES.apps = {title: 'Apps', note: 'Connect the apps you use, and your AIs can w
     if (AP.old) return paint(el, empty('This version has no apps yet', 'Update SWARM to connect GitHub and others.'));
     if (!AP.data) return AP.error ? failed(el, AP.error, readApps) : paint(el, skeleton(6));
     const held = AP.data.filter(a => a.state !== 'off'), free = AP.data.filter(a => a.state === 'off');
+    const more = free.length ? `<section class="panel" data-k="free"><h2>${held.length ? 'More apps' : 'Apps you can connect'}</h2><ul class="setup">${free.map(freeApp).join('')}</ul></section>` : '';
+    const rules = `<section class="panel" data-k="rules"><h2>What happens with an app</h2><ul class="plain"><li>Your AIs read in it when you ask for something there. Before every change, SWARM shows you exactly what will be sent, and you allow or refuse it.</li><li>Your sign-in is encrypted on this PC and goes only to that app. No AI sees it.</li><li>What an AI reads in an app goes to the company of that AI, like your messages do.</li></ul></section>`;
     paint(el, `<div class="narrow-page">${held.map(heldApp).join('')}
-      ${free.length ? `<section class="panel" data-k="free"><h2>${held.length ? 'More apps' : 'Apps you can connect'}</h2><ul class="setup">${free.map(freeApp).join('')}</ul></section>` : ''}
-      <section class="panel" data-k="rules"><h2>What happens with an app</h2><ul class="plain"><li>Your AIs read in it when you ask for something there. Before every change, SWARM shows you exactly what will be sent, and you allow or refuse it.</li><li>Your sign-in is encrypted on this PC and goes only to that app. No AI sees it.</li><li>What an AI reads in an app goes to the company of that AI, like your messages do.</li></ul></section></div>`);
+      ${held.length ? rules + more : more + rules}</div>`);
   }};
 
 const appOf = el => AP.data.find(a => a.id === el.dataset.id);

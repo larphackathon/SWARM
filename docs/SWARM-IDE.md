@@ -140,6 +140,8 @@ To let the operator use apps on the PC, start a local model under **AI accounts*
 
 ## Tests
 
+The tests are in the repository on GitHub, not in the ZIP.
+
 ```powershell
 & "$env:LOCALAPPDATA\Python\bin\python.exe" -m unittest discover -s tests
 ```

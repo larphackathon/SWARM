@@ -3,17 +3,21 @@
   "latest": "2.1.1",
   "releases": [
     {
-      "version": "2.1.1",
+      "version": "2.1.2",
       "date": "2026-12-29",
-      "title": "Small fixes",
-      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.1.zip",
-      "sha256": "66c14df011f2f686563ba2c775a334314c69e1b4867179ce91321843c8129d15",
-      "size": 1727823,
+      "title": "Better use of the window, and small fixes",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.2.zip",
+      "sha256": "",
+      "size": 0,
       "changes": [
+        "Overview uses the whole width: your missions are below your AIs, with their full titles.",
+        "All account boxes have the same width, whichever provider they belong to.",
+        "Settings and Apps use two columns on a wide window.",
         "A file that SWARM refuses now always comes with the reason, also on Windows.",
         "An account is shown as a problem only when its last 3 requests failed within the last hour.",
         "A page you scroll fades out below the notice about a limit, instead of being cut off there.",
-        "Firefox shows the thin dark scrollbars too."
+        "Firefox shows the thin dark scrollbars too.",
+        "The guides say which checks need the repository from GitHub, and the release check also runs in a downloaded copy."
       ],
       "known": [
         "GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.",

@@ -378,9 +378,16 @@ body:has(dialog[open]) .toast-wrap { inset: 16px 16px auto auto; } /* and clear 
 :where(.view.scroll) > :where(*) { max-width: var(--wide); }
 .split-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 36%); gap: var(--gap); max-width: var(--wide); }
 .split-page > div { min-width: 0; }
+/* Two sides that end at the same height, with the missions below at full width. */
+.split-page.even > div { display: flex; flex-direction: column; } .even > div > :last-child, .even [data-k="rhythm"] { flex: 1 0 auto; } .even [data-k="rhythm"] { display: flex; flex-direction: column; } .even .spline { flex: 1 0 120px; }
+.even .ais { display: flex; flex-direction: column; } .even .ais > ul { flex: 1; display: flex; flex-direction: column; } .even .ai { flex: 1 0 auto; }
+#view-overview > .stack { margin-bottom: var(--gap); } .split-page + .stream-head { margin-top: 26px; }
 .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: var(--gap); margin: var(--gap) 0; }
 .columns .panel + .panel { margin-top: 0; }
 .narrow-page { max-width: 720px; }
+@media (min-width: 1500px) { /* room for two columns */
+  .narrow-page { max-width: 1400px; columns: 2; column-gap: var(--gap); } .narrow-page > * { break-inside: avoid; } .narrow-page > * + * { margin-top: 0; } .narrow-page > :not(:last-child) { margin-bottom: var(--gap); }
+}
 .statusbar { display: flex; align-items: center; gap: 18px; height: 24px; flex: none; margin-bottom: -10px; padding: 0 8px; color: var(--muted); font-size: var(--t-tiny); }
 .statusbar .st { font-size: inherit; }
 .statusbar > * { display: flex; align-items: center; gap: 10px; min-width: 0; color: inherit; text-decoration: none; white-space: nowrap; }
@@ -549,8 +556,14 @@ button.chat-item { width: 100%; border: 0; background: none; font: inherit; font
 .takeover:empty { display: none; } .takeover .callout { padding: 10px 12px 10px 16px; gap: 12px; } .takeover p { color: var(--text); } .takeover .callout > svg { width: 12px; height: 12px; rotate: -90deg; }
 /* ---------- Accounts ---------- */
 .acc-sum { display: flex; align-items: center; gap: 10px; margin: 0 6px 14px; } .acc-sum b { font-weight: 500; }
-.acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--gap); } .acc-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 26px var(--gap); } .acc-group { display: flex; flex-direction: column; min-width: 0; } .acc-group.many { grid-column: 1 / -1; } .acc-group > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 6px; } .acc-group > header .btn { margin-left: auto; } .acc-group > p { margin: 4px 6px 12px; font-size: var(--t-small); color: var(--soft); } .acc-group > .acc-grid { flex: 1; } .tag.now { background: var(--glass-pill-active); color: var(--text); } .acc footer { flex-wrap: wrap; }
-.acc-groups + .panel { margin-top: var(--gap); }
+/* One set of columns for every card, whichever provider it belongs to. A provider with several accounts takes several columns. */
+.acc-cols { container-type: inline-size; } .acc-groups { --cols: 1; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 var(--gap); }
+.acc-group { display: grid; grid-template: subgrid / subgrid; grid-row: span 3; min-width: 0; margin-bottom: 26px; } .acc-group > * { grid-column: 1 / -1; } .acc-grid { display: grid; grid-template-columns: subgrid; row-gap: var(--gap); }
+@container (min-width: 660px) { .acc-groups { --cols: 2; } .acc-group.many { grid-column: span 2; } }
+@container (min-width: 1000px) { .acc-groups { --cols: 3; } .acc-group.many3 { grid-column: span 3; } }
+@container (min-width: 1500px) { .acc-groups { --cols: 4; } }
+ .acc-group > header { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 6px; } .acc-group > header .btn { margin-left: auto; } .acc-group > p { margin: 4px 6px 12px; font-size: var(--t-small); color: var(--soft); } .tag.now { background: var(--glass-pill-active); color: var(--text); } .acc footer { flex-wrap: wrap; }
+
 .acc { display: flex; flex-direction: column; gap: 12px; margin: 0 !important; } .acc header { display: flex; align-items: center; gap: 14px; } .acc header > div { flex: 1; min-width: 0; } .acc h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .acc header .face { width: 40px; height: 40px; }
 .acc-state p { margin-top: 2px; font-size: var(--t-small); color: var(--soft); overflow-wrap: anywhere; } .acc-state p.bad { color: var(--err); }
 .acc-use { flex: 1; display: grid; gap: 10px; align-content: start; } .acc footer { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid var(--line); } .acc footer small { min-width: 0; overflow-wrap: anywhere; } .acc footer .btn { flex: none; }

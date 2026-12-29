@@ -136,6 +136,8 @@ All use the curve `--ease`. Nothing moves when Windows asks for less motion, or 
 
 ## Checking a change
 
+The commands here need a copy of the repository. The ZIP has no tests and no website.
+
 Look at 1440, 1100, 820 and 390 pixels wide, in dark and light, with the keyboard
 only, and with reduced motion. Then run `python -m unittest tests.test_site`, which finds
 controls without an action, addresses without a page and old copies on the website. After

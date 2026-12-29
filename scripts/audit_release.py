@@ -6,6 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ROOT_FILES = (".gitignore", "AGENTS.md", "README.md", "LICENSE", "CHANGELOG.md", "SECURITY.md", "CONTRIBUTING.md", "opencode.jsonc", "vercel.json", ".github/workflows/ci.yml",
               ".env.example", "Start SWARM.cmd")
+IN_REPOSITORY = (ROOT / "tests").is_dir()  # the ZIP that people download has no tests, no website and no workflows
 SOURCE_DIRS = ("scripts", "docs", "profiles", "tests", "website", ".opencode/agents", ".claude/agents")
 PATTERNS = {
     "credential token": re.compile(r"(?:gh[pousr]_[A-Za-z0-9_]{20,}|github_pat_[A-Za-z0-9_]{20,}|sk-[A-Za-z0-9_-]{20,}|AKIA[0-9A-Z]{16}|AIza[A-Za-z0-9_-]{35}|gsk_[A-Za-z0-9]{20,}|freellmapi-[A-Za-z0-9]{16,})"),
@@ -18,7 +19,7 @@ PATTERNS = {
 
 
 def candidates():
-    files = [ROOT / name for name in ROOT_FILES]
+    files = [ROOT / name for name in ROOT_FILES if IN_REPOSITORY or (ROOT / name).is_file()]
     files += [ROOT / "config/swarm-providers.example.json"]
     for name in SOURCE_DIRS:
         files.extend(p for p in (ROOT / name).rglob("*") if p.is_file()
@@ -59,6 +60,8 @@ if __name__ == "__main__":
     if args.list:
         print("\n".join(p.relative_to(ROOT).as_posix() for p in files))
     else:
+        if not IN_REPOSITORY:
+            print("This is a downloaded copy, so only the files in it are checked. The whole check needs the repository.")
         findings = scan(files) + broken_links(files)
         for path, line, category in findings:
             print(f"{path}:{line}: {category}")

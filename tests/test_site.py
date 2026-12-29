@@ -2,7 +2,9 @@
 import hashlib
 import json
 import re
+import subprocess
 import sys
+import tempfile
 import unittest
 import zipfile
 from html.parser import HTMLParser
@@ -70,6 +72,14 @@ class SiteTests(unittest.TestCase):
                 address = "" if path.name == "index.html" and path.parent == WEB else path.relative_to(WEB).as_posix()
                 self.assertIn(f'property="og:url" content="{site.SITE}{address}"', text)
                 self.assertIn('name="twitter:card" content="summary_large_image"', text)
+
+    def test_the_release_check_runs_in_a_downloaded_copy(self):
+        file = WEB / "download" / f"SWARM-{json.loads((WEB / 'releases.json').read_text(encoding='utf-8'))['latest']}.zip"
+        with tempfile.TemporaryDirectory() as folder, zipfile.ZipFile(file) as z:
+            z.extractall(folder)
+            done = subprocess.run([sys.executable, "scripts/audit_release.py"], cwd=Path(folder) / "SWARM", capture_output=True, text=True)
+        self.assertEqual(done.returncode, 0, done.stdout + done.stderr)
+        self.assertIn("downloaded copy", done.stdout)
 
     def test_the_download_is_the_file_the_page_describes(self):
         known = json.loads((WEB / "releases.json").read_text(encoding="utf-8"))
