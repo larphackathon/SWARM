@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.3 (2026-12-30)
+
+- Files that SWARM made can be opened from the chat: click a name to read it beside the conversation.
+- **Show in folder** opens the Windows folder with the file selected, from the chat, Files, Projects and
+  Outputs. SWARM only shows the file and never starts it.
+- A project made from General chat shows its files, instead of an empty page.
+- An answer you undid says so, and **Bring it back** restores its files.
+
 ## 2.1.2 (2026-12-29)
 
 - Overview uses the whole width: your missions are below your AIs, with their full titles.

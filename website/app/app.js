@@ -218,7 +218,7 @@ PAGES.projects = {title: 'Projects', note: 'Each project is a folder inside SWAR
 function drawProjects() {
   const own = S.projects.filter(p => !isTest(p)), tests = S.projects.filter(isTest);
   const table = rows => `<div class="table-wrap"><table class="records"><thead><tr><th>Project</th><th>Made with</th><th>Runs</th><th>Last work</th><th>Folder</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(p => `<tr data-k="${esc(p.path)}">
-    <td class="strong main">${esc(p.name)}${p.path === S.workspace ? ' <span class="tag">Active</span>' : ''}</td><td data-l="Made with">${(p.stack || []).map(esc).join(', ')}</td><td class="num" data-l="Runs">${p.active_tasks ? `<span>${p.runs}, ${status('running')}</span>` : p.runs}</td><td data-l="Last work">${ago(p.last_activity)}</td><td class="mono muted" data-l="Folder">${esc(p.path)}</td>
+    <td class="strong main">${esc(p.name)}${p.path === S.workspace ? ' <span class="tag">Active</span>' : ''}</td><td data-l="Made with">${(p.stack || []).map(esc).join(', ')}</td><td class="num" data-l="Runs">${p.active_tasks ? `<span>${p.runs}, ${status('running')}</span>` : p.runs}</td><td data-l="Last work">${ago(p.last_activity)}</td><td data-l="Folder"><button class="file-open" data-do="reveal" data-of="${esc(p.path)}" title="Open this folder in Windows"><span class="mono">${esc(p.path)}</span></button></td>
     <td class="cell-actions">${p.path === S.workspace ? '' : `<button class="btn ghost sm" data-do="use-project" data-path="${esc(p.path)}">Make active</button>`}<button class="btn ghost sm" data-do="project-files" data-path="${esc(p.path)}">Files</button></td></tr>`).join('')}</tbody></table></div>`;
   paint($('view-projects'), `${own.length ? table(own) : empty('No projects yet', 'A mission needs a project to write its files in.', '<button class="btn" data-do="new-project">New project</button>')}
     ${tests.length ? `<details><summary>SWARM's own test folders (${tests.length})</summary>${table(tests)}</details>` : ''}`);
@@ -239,6 +239,7 @@ async function refreshTree() {
     paint($('fileTree'), walk(data.tree || [], '') || '<p class="muted">This project has no files yet.</p>');
   } catch (e) { paint($('fileTree'), `<p class="muted">${esc(e.message)}</p>`); }
 }
+DO['show-active'] = () => (S.workspace ? showInFolder(S.workspace, S.activeTab || '') : toast('Choose a project first.'));
 DO['open-file'] = el => openFile(el.dataset.path);
 PAGES.files = {title: 'Files', note: () => S.workspace ? `Read and edit ${esc(base(S.workspace))}.` : 'Choose a project first.', open: refreshTree};
 PAGES.preview = {title: 'Preview', note: 'See an app that runs on this PC, at any size.'};

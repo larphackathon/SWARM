@@ -482,7 +482,7 @@ DO['art-size'] = el => { $('artViewBody').firstChild.className = 'preview-frame 
 DO['art-back'] = () => { AR.open = null; $('view-outputs').classList.remove('opened'); drawArtifacts(); };
 DO['art-menu'] = el => {
   const a = AR.open, history = a.history || [];
-  menu(el, [{label: 'Reload', run: () => openArtifact(a)}, {label: 'Open in Files', run: async () => { if (await switchWorkspace(a.workspace)) openFile(a.path); }}, ...(history.length ? ['-', 'Changed by', ...history.slice(0, 8).map(h => ({label: h.goal.slice(0, 60), hint: ago(h.at), href: `mission/${h.run_id}/changes`}))] : [])]);
+  menu(el, [{label: 'Reload', run: () => openArtifact(a)}, {label: 'Open in Files', run: async () => { if (await switchWorkspace(a.workspace)) openFile(a.path); }}, {label: 'Show in folder', run: () => showInFolder(a.workspace, a.path)}, ...(history.length ? ['-', 'Changed by', ...history.slice(0, 8).map(h => ({label: h.goal.slice(0, 60), hint: ago(h.at), href: `mission/${h.run_id}/changes`}))] : [])]);
 };
 async function openArtifact(a) {
   AR.open = a;
@@ -494,8 +494,24 @@ async function openArtifact(a) {
   fillFile(a, $('artViewBody'), () => AR.open === a);
 }
 const rawOf = a => `/api/artifacts/raw?workspace=${encodeURIComponent(a.workspace)}&path=${encodeURIComponent(a.path)}&ticket=${a.ticket || ''}`;
+/* A file of a project that is no output of a mission. What a browser cannot show safely is shown as text. */
+const PLAIN = /\.(txt|log|md|markdown|csv|json|py|js|mjs|ts|jsx|tsx|css|html?|cmd|bat|ps1|sh|xml|svg|ya?ml|toml|ini|cfg|sql|java|c|h|cpp|cs|go|rs|rb|php|vue|svelte|lua|r|gitignore)$|(^|\/)[^./]+$/i;
+const plainFile = (workspace, path) => ({workspace, path, name: base(path), project: base(workspace), kind: 'text', plain: true});
+/* The folder opens in Windows with the file selected. Nothing is run: that stays the owner's own double-click. */
+async function showInFolder(workspace, path = '') {
+  const r = await act(() => post('/api/workspace/reveal', {workspace, ...(path ? {path} : {})}));
+  if (r) toast(`Opened in Windows: ${r.folder || base(workspace)}`, 'ok');
+}
+DO.reveal = el => showInFolder(el.dataset.of || S.workspace, el.dataset.path);
 /* Shows one output in a box, unless another one was chosen in the meantime. */
 async function fillFile(a, body, still) {
+  if (a.plain) {
+    if (!PLAIN.test(a.path)) { body.innerHTML = empty('SWARM cannot show this kind of file', 'Open it in its folder with the program you use for it.', `<button class="btn secondary sm" data-do="reveal" data-of="${esc(a.workspace)}" data-path="${esc(a.path)}">${icon('projects')}Show in folder</button>`); return; }
+    body.innerHTML = skeleton();
+    const r = await api(`/api/workspace/file?workspace=${encodeURIComponent(a.workspace)}&path=${encodeURIComponent(a.path)}`).catch(e => ({error: e.message}));
+    if (still()) body.innerHTML = r.error ? empty('This file could not be opened', esc(r.error)) : `<pre class="log tall" tabindex="0">${esc(r.content) || 'This file is empty.'}</pre>`;
+    return;
+  }
   const raw = rawOf(a);
   const page = `/preview/${a.ticket ? `~${a.ticket}/` : ''}${encodeURIComponent(a.workspace)}/${a.path.split('/').map(encodeURIComponent).join('/')}`;
   if (a.kind === 'html' || a.kind === 'pdf') { // a page made by a model runs without access to SWARM

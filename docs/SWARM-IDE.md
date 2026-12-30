@@ -17,7 +17,8 @@ SWARM opens on the **Chat** of your project.
 
 1. Open the project menu at the bottom of the sidebar and choose **New project**, or pick one.
 2. Write in the chat and press **Enter**. One AI, the lead, answers. It does small jobs
-   itself, shows the files it changed, and **Undo** puts them back.
+   itself, shows the files it changed, and **Undo** puts them back. Click a file to read it, or press
+   **Show in folder** to find it in Windows. After Undo, **Bring it back** restores the change.
 3. For bigger work the lead offers to build it. Press **Build it** to start a mission. The
    lead brings in a builder, and one specialist when needed. If a mission is already
    running, the new one waits for its turn.
