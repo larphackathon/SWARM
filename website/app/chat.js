@@ -143,7 +143,9 @@ function readTalk() {
     const had = C.talk || [], ids = new Set(r.messages.map(m => m.id)), first = r.messages[0]?.at || '';
     const older = had.filter(m => !ids.has(m.id) && m.at < first);
     if (!older.length) C.more = !!r.more;
+    const wrote = C.talk && r.messages.some(m => m.files?.length && !had.some(h => h.id === m.id)); // its page gets a Preview button at once
     C.talk = [...older, ...r.messages];
+    if (wrote) PAGES.chat.files();
     C.thinking = r.thinking || null;
     if (C.sent?.id && (ids.has(C.sent.id) || !r.thinking)) C.sent = null;
   }).catch(e => {

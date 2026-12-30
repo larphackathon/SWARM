@@ -630,7 +630,7 @@ function drawBackup(el = $('view-settings')) {
   paint(el, `<div class="narrow-page"><section class="panel" data-k="backup"><div class="panel-head"><h2>Backup</h2>${d?.items ? `<button class="btn sm" data-do="backup-make" ${BK.busy ? 'disabled' : ''}>Make a backup</button>` : ''}</div>
       <p>One ZIP with your projects, chats, missions and memory. Your keys and accounts are not in it, so connect them again on another PC. Files you attached to messages and the Git history of projects are left out too.</p>${BK.busy ? `<div role="status">${busyLine('Working on it')}</div>` : ''}
       ${!d ? skeleton(3) : d.error ? `<p class="muted">${esc(d.error)}</p>` : `${d.items.length ? `<ul class="removed">${d.items.map(b => `<li data-k="${esc(b.id)}"><span>${esc(new Date(b.at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}))}</span><small>${[b.projects != null && plural(b.projects, 'project'), sizeOf(b.size), b.version && `SWARM ${esc(b.version)}`].filter(Boolean).join(', ')}</small><button class="btn secondary sm" data-do="backup-restore" data-id="${esc(b.id)}" ${BK.busy ? 'disabled' : ''}>Restore</button></li>`).join('')}</ul>` : '<p class="muted">No backup yet.</p>'}
-      <p class="muted">To move to another PC, copy the ZIP from this folder to the same folder there, then press Restore.</p>${BK.said.length ? `<div class="callout"><div><strong>Good to know</strong>${list(BK.said)}</div></div>` : ''}<div class="row"><button class="btn secondary sm" data-do="backup-folder">${icon('projects')}Open the folder</button></div>`}</section>
+      <p class="muted">To move to another PC, copy the ZIP from this folder to the same folder there, then press Restore.</p>${BK.said.length ? `<div class="callout"><div><strong>${BK.made ? 'Not in this backup' : 'Good to know'}</strong>${list(BK.said)}</div></div>` : ''}<div class="row"><button class="btn secondary sm" data-do="backup-folder">${icon('projects')}Open the folder</button></div>`}</section>
     <section class="panel" data-k="report"><h2>Report a problem</h2><p>A short text about this copy of SWARM and its last errors. It holds no keys, messages or files, and nothing is sent: read it, copy it, and paste it where you ask for help.</p>
       ${BK.report ? `<pre class="log" tabindex="0" aria-label="The report">${esc(BK.report)}</pre>` : ''}<div class="row">${BK.report ? '<button class="btn sm" data-do="report-copy">Copy</button>' : '<button class="btn secondary sm" data-do="report-show">Show the report</button>'}<a class="btn ghost sm" href="${ISSUES}" target="_blank" rel="noopener noreferrer">Write to the makers on GitHub</a></div><p class="fine">Everyone can read what you write on GitHub.</p></section></div>`);
 }
@@ -638,7 +638,7 @@ async function backupJob(url, body, done) {
   BK.busy = true; drawBackup();
   const r = await act(() => post(url, body), done);
   BK.busy = false;
-  BK.said = r?.left_out || r?.notes || [];
+  BK.said = r?.left_out || r?.notes || []; BK.made = !!r?.left_out;
   if (S.arg[0] === 'backup') await openBackup($('view-settings'));
   return r;
 }

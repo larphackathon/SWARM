@@ -17,6 +17,7 @@
 - Settings shows the local models that were found but not turned on yet.
 - New projects start with Git when Git is installed, so checkpoints work from the first mission.
 - First steps in the chat, which you can hide.
+- After an answer made a page, its **Preview** button is there at once.
 - The website shows all its pages and the download on a phone.
 
 ## 2.1.3 (2026-12-30)
