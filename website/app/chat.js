@@ -288,7 +288,7 @@ const canAsk = () => hasAI() || AI.list?.some(a => a.id !== 'local:claude' && ['
 /* What was just sent, and that the lead is at it. */
 function pending() {
   const t = C.thinking || C.sent && {}, ask = t?.asking, name = aiName(t?.ai?.name || picked()?.name || AI.list?.find(a => a.seat === 'lead' && ['ready', 'working'].includes(a.state))?.name);
-  return `${C.sent ? mine('sent', '', C.sent.text, C.sent.files) : ''}${t ? `<div class="said lead" data-k="thinking" role="status">${aiFace(name, 'lead')}<div><small>${byline(name)}</small><div class="say">${busyLine(ask ? `Asking ${aiName(ask.name)}` : t.doing || 'Thinking')}</div></div></div>` : ''}`;
+  return `${C.sent ? mine('sent', '', C.sent.text, C.sent.files) : ''}${t ? `<div class="said lead" data-k="thinking" role="status">${aiFace(name, 'lead')}<div><small>${byline(name)}</small><div class="say">${busyLine(ask ? `Asking ${aiName(ask.name)}` : t.doing || 'Thinking')}</div>${!canAsk() && C.thinking ? row('<button class="btn secondary sm" data-do="chat-stop">Stop</button>') : ''}</div></div>` : ''}`;
 }
 function threadTalk(r, saying = true) {
   if (!r) return empty('This mission is not in the latest list', 'Its record is still on this PC.', '<a class="btn secondary sm" href="#chat">Back to the chat</a>');

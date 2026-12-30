@@ -59,6 +59,11 @@ def installed(rid: str) -> bool:
     return (rid not in RUNTIMES or setup.allowed(f"pc:{rid}")) and _of(rid)["file"].is_file()
 
 
+def found() -> list[dict[str, str]]:
+    """Models that are on this PC while the owner has not said yes to using them."""
+    return [{"id": rid, "name": RUNTIMES[rid]["name"]} for rid in RUNTIMES if not installed(rid) and _of(rid)["file"].is_file()]
+
+
 def files() -> list[str]:
     """Every model that SWARM can start."""
     return [*(rid for rid in RUNTIMES if installed(rid)), *(m["id"] for m in local.load()["models"] if m["kind"] == "file")]

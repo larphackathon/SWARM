@@ -51,7 +51,9 @@ import auto_swarm_claude as claude  # noqa: E402
 import auto_swarm_codex as codex  # noqa: E402
 import auto_swarm_files as files  # noqa: E402
 import auto_swarm_git as git  # noqa: E402
+import auto_swarm_backup as backup  # noqa: E402
 import auto_swarm_handoffs as handoffs  # noqa: E402
+import auto_swarm_projects as projects  # noqa: E402
 import auto_swarm_local as local  # noqa: E402
 import auto_swarm_mission  # noqa: E402
 import auto_swarm_operator as operator_mod  # noqa: E402
@@ -60,7 +62,7 @@ import auto_swarm_runtime as runtime  # noqa: E402
 import auto_swarm_setup as setup  # noqa: E402
 import auto_swarm_update as update  # noqa: E402
 import auto_swarm_work  # noqa: E402
-from auto_swarm_base import append_jsonl, atomic_write_json, read_jsonl  # noqa: E402
+from auto_swarm_base import append_jsonl, atomic_write_json, read_json, read_jsonl  # noqa: E402
 
 ROOT = auto_swarm.ROOT.resolve()
 IGNORE_TREE_DIRS = {".git", "__pycache__", ".venv", "venv", "node_modules", ".pytest_cache", ".mypy_cache", ".auto-swarm"}
@@ -75,6 +77,27 @@ ARTIFACT_KINDS = {
     ".txt": "text", ".log": "text",
     ".py": "code", ".js": "code", ".ts": "code", ".css": "code", ".ps1": "code",
 }
+
+
+def _project_files(ws: Path, most: int = 1500) -> list[Path]:
+    """The files of a project, without the folders that tools fill. Only names below the project count: SWARM keeps every project under its own private folder."""
+    found: list[Path] = []
+    for folder, dirs, names in os.walk(ws):
+        dirs[:] = sorted(d for d in dirs if d not in IGNORE_TREE_DIRS and not projects.is_link(Path(folder) / d))
+        found += [Path(folder) / n for n in sorted(names) if not n.startswith(".env")]
+        if len(found) >= most:
+            break
+    return found[:most]
+
+
+def _made_in_chat() -> set[str]:
+    """Files that answers in a chat wrote, of any type."""
+    out: set[str] = set()
+    for path in sorted(chat.JOBS_DIR.glob("*.json"), reverse=True)[:200] if chat.JOBS_DIR.exists() else []:
+        r = read_json(path, {})
+        if isinstance(r, dict) and r.get("workspace"):
+            out |= {(Path(r["workspace"]) / f).resolve().as_posix() for f in r.get("files_written") or []}
+    return out
 
 
 def list_artifacts(limit: int = 80) -> list[dict[str, Any]]:
@@ -126,38 +149,30 @@ def list_artifacts(limit: int = 80) -> list[dict[str, Any]]:
                     "previewable": kind in ("html", "markdown", "image", "pdf", "csv", "json", "text", "code"),
                     "modified_at": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(),
                 })
-                if len(items) >= limit:
-                    return items
-    # Also scan top files in known project workspaces.
+    made = _made_in_chat()
     for proj in list_projects()[:12]:
         ws = _resolve_workspace(proj["path"])
-        if not ws.is_dir():
-            continue
-        for f in sorted(ws.rglob("*")):
-            if len(items) >= limit:
-                return items
-            if not f.is_file() or any(part in IGNORE_TREE_DIRS for part in f.parts):
-                continue
+        for f in _project_files(ws):
             key = f.resolve().as_posix()
-            if key in seen:
-                continue
-            ext = f.suffix.lower()
-            if ext not in ARTIFACT_KINDS:
+            kind = ARTIFACT_KINDS.get(f.suffix.lower())
+            if key in seen or not kind and key not in made:
                 continue
             seen.add(key)
-            st = f.stat()
-            rel = f.relative_to(ws).as_posix()
-            kind = ARTIFACT_KINDS[ext]
+            try:
+                st = f.stat()
+            except OSError:
+                continue
             items.append({
                 "name": f.name,
-                "path": rel,
+                "path": f.relative_to(ws).as_posix(),
                 "workspace": proj["path"],
                 "project": proj["name"],
-                "kind": kind,
-                "ext": ext,
+                "kind": kind or "file",
+                "ext": f.suffix.lower(),
                 "size": st.st_size,
                 "run_id": run_map.get(key),
-                "previewable": True,
+                "from_chat": key in made,
+                "previewable": bool(kind),
                 "modified_at": datetime.fromtimestamp(st.st_mtime, timezone.utc).isoformat(),
             })
     items.sort(key=lambda x: x["modified_at"], reverse=True)
@@ -295,6 +310,8 @@ def list_projects() -> list[dict[str, Any]]:
                 p.relative_to(ROOT)
             except (OSError, ValueError):
                 continue
+            if projects.is_removed(p):
+                continue
             key = p.as_posix()
             candidates.setdefault(key, p)
             run_counts[key] = run_counts.get(key, 0) + 1
@@ -304,12 +321,12 @@ def list_projects() -> list[dict[str, Any]]:
             if ts > last_activity.get(key, ""):
                 last_activity[key] = ts
 
-    projects: list[dict[str, Any]] = []
+    rows: list[dict[str, Any]] = []
     for key, p in candidates.items():
         if not p.exists():
             continue
         mtime = datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).isoformat()
-        projects.append({
+        rows.append({
             "name": p.name,
             "path": _rel_to_root(p),
             "exists": p.exists(),
@@ -317,9 +334,10 @@ def list_projects() -> list[dict[str, Any]]:
             "runs": run_counts.get(key, 0),
             "active_tasks": active_counts.get(key, 0),
             "last_activity": last_activity.get(key) or mtime,
+            "can_change": projects.can_change(p),
         })
-    projects.sort(key=lambda item: (item["runs"] == 0, -(datetime.fromisoformat(item["last_activity"]).timestamp() if item["last_activity"] else 0)))
-    return projects
+    rows.sort(key=lambda item: (item["runs"] == 0, -(datetime.fromisoformat(item["last_activity"]).timestamp() if item["last_activity"] else 0)))
+    return rows
 
 
 def build_tree(ws: Path, max_depth: int = 4, max_entries: int = 300) -> list[dict[str, Any]]:
@@ -700,6 +718,8 @@ class RunnerState:
 
     def resume(self, run_id: str, extra_attempts: int = 3) -> dict[str, Any]:
         record = auto_swarm_mission.load_record(run_id)
+        if projects.is_removed(record.get("workspace") or ROOT):
+            raise RuntimeError("The project of this mission was removed. Bring the project back first.")
         if record.get("kind") == "mission":
             if auto_swarm._lock_is_active(auto_swarm.LOCKS_DIR / f"{run_id}.lock"):
                 raise RuntimeError("That mission is still running.")
@@ -761,6 +781,58 @@ DESKTOP = DesktopRunner()
 RUNNER = RunnerState()
 TERMINAL = TerminalRunner()
 CHAT = chat.Chat(RUNNER)
+
+
+def _at_rest(ws: Path) -> None:
+    """A project folder can only move while nothing works in it."""
+    if any(chat.Path(r["workspace"]).resolve() == ws for r in [*RUNNER.queue, *([RUNNER.mission.r] if RUNNER.mission else [])]) or (RUNNER.is_running() and _resolve_workspace((RUNNER.active or {}).get("workspace") or ".") == ws):
+        raise RuntimeError("A mission is working or waiting in this project. Stop it first.")
+    if str(ws) in CHAT.busy or str(chat.GENERAL) in CHAT.busy:
+        raise RuntimeError("The chat is still working. Wait a moment, or stop it.")
+    if TERMINAL.is_running():
+        raise RuntimeError("A terminal command is still running. Wait for it or cancel it.")
+
+
+def change_project(what: str, body: dict[str, Any]) -> dict[str, Any]:
+    if what == "restore":
+        ws = projects.restore(CHAT, body.get("id"))
+        return {"path": _rel_to_root(ws), "name": ws.name}
+    if not str(body.get("path") or "").strip():
+        raise ValueError("Choose a project first.")
+    ws = _resolve_workspace(str(body["path"]))
+    with RUNNER.lock:  # so that no mission can begin meanwhile
+        _at_rest(ws)
+        TERMINAL.cwds.pop(str(ws), None)
+        if what == "remove":
+            return projects.remove(CHAT, ws)
+        ws = projects.rename(CHAT, ws, body.get("name"))
+    return {"path": _rel_to_root(ws), "name": ws.name}
+
+
+def preview_check(url: str, own_port: int) -> dict[str, Any]:
+    """Whether a program of the owner answers at a local address. It only knocks: nothing is asked or read."""
+    try:
+        parts = urllib.parse.urlsplit(url.strip())
+        port = parts.port or (443 if parts.scheme == "https" else 80)
+    except ValueError:
+        return {"ok": False, "why": "That is not a web address."}
+    if parts.scheme not in ("http", "https") or parts.hostname not in ("127.0.0.1", "localhost") or parts.username or parts.password:
+        return {"ok": False, "why": "The preview shows pages on this PC only, such as http://localhost:3000."}
+    if port == own_port:
+        return {"ok": False, "why": "That is SWARM itself."}
+    for family, host in ((socket.AF_INET, "127.0.0.1"), *(((socket.AF_INET6, "::1"),) if parts.hostname == "localhost" else ())):
+        try:
+            with socket.socket(family, socket.SOCK_STREAM) as s:
+                s.settimeout(0.5)
+                s.connect((host, port))
+                return {"ok": True, "why": None}
+        except OSError:
+            continue
+    return {"ok": False, "why": f"Nothing answers at {parts.hostname}:{port}. Start your page's server first."}
+
+
+def report_text() -> str:
+    return backup.report(ais.rows(RUNNER, CHAT), [{"state": runtime.state(rid).get("state")} for rid in runtime.files()])
 LAUNCH = ais.Launch()
 
 
@@ -813,6 +885,8 @@ def build_state_payload() -> dict[str, Any]:
         for path in sorted(auto_swarm.RUNS_DIR.glob("*.json"), reverse=True)[:40]:
             try:
                 data = json.loads(path.read_text(encoding="utf-8"))
+                if data.get("workspace") and projects.is_removed(data["workspace"]):
+                    continue  # it comes back with its project
                 ft = data.get("final_test") or {}
                 runs.append({
                     "id": data.get("id"),
@@ -827,7 +901,7 @@ def build_state_payload() -> dict[str, Any]:
                     "kind": data.get("kind") or "quick",
                     **({"status": "interrupted"} if (data.get("status") == "running" and not auto_swarm._lock_is_active(auto_swarm.LOCKS_DIR / f"{path.stem}.lock"))
                        or (data.get("status") == "queued" and RUNNER.lost(path.stem)) else {}),
-                    "resumable": bool(data.get("resumable")) or data.get("status") in ("running", "interrupted", "queued"),
+                    "resumable": bool(data.get("resumable")) or not data.get("restored") and data.get("status") in ("running", "interrupted", "queued"),
                     "started_at": data.get("started_at"),
                     "finished_at": data.get("finished_at"),
                 })
@@ -1119,13 +1193,17 @@ def handoffs_payload(q: dict[str, list[str]]) -> dict[str, Any]:
 def mission_view(run_id: str) -> dict[str, Any]:
     """The live mission from memory, or a recorded one, without the bulky transcripts."""
     live = RUNNER.mission
+    seen: dict[str, Any] = {}
     if live and live.r["id"] == run_id:
         with live.lock:
             r = json.loads(json.dumps({k: v for k, v in live.r.items() if k not in ("diffs", "attempts")}, default=str))
             calls = {"count": len(live.r["attempts"]), "left": live.calls_left}
+            seen["review"] = auto_swarm_mission.reviewed(live.r)
     else:
         r = auto_swarm_mission.load_record(run_id)
         calls = {"count": len(r.get("attempts") or []), "left": None}
+        seen["review"] = auto_swarm_mission.reviewed(r)
+        seen["attempts"] = r.get("attempts")
         r = {k: v for k, v in r.items() if k not in ("diffs", "attempts")}
     r["team"] = auto_swarm_mission.team(r)
     agents = r.get("agents") or {}
@@ -1145,8 +1223,9 @@ def mission_view(run_id: str) -> dict[str, Any]:
         t.update(state="stopped" if t["state"] == "working" else t["state"], doing=None)
     if any(str(a.get("model_key") or "").startswith("gemini:") for a in r.get("attempts") or []):
         r["cost_complete"] = False
+    r["review"], r["blocked"] = seen["review"], auto_swarm_mission.blocked({**r, "attempts": seen.get("attempts")})
     names = {a["id"]: a["name"] for a in auto_swarm_accounts.list_accounts(include_local=False)} | {r["id"]: r["name"] for r in claude.logins()} | {t.ACCOUNT_ID: t.NAME for t in LOGINS.values()}
-    r["switches"] = [{**s, "kind": handoffs.kind_of(s), "detail": handoffs.describe({**s, "kind": handoffs.kind_of(s)}, names)} for s in r.get("switches") or []]
+    r["switches"] = [{**s, "kind": handoffs.kind_of(s), "why": handoffs.plain(s.get("reason")), "detail": handoffs.describe({**s, "kind": handoffs.kind_of(s)}, names)} for s in r.get("switches") or []]
     r["account_names"] = names
     r.update(workspace=_rel_to_root(Path(r["workspace"])), events=(r.get("events") or [])[-120:], calls=calls,
              live=bool(live and live.r["id"] == run_id and RUNNER.is_running()))
@@ -1337,6 +1416,15 @@ class SwarmHandler(BaseHTTPRequestHandler):
                 first = lambda k: (qs.get(k) or [""])[0]  # noqa: E731
                 self._send_json(200, CHAT.history(_chat_of(qs.get("workspace", [None])[0]), first("before")[:20], int(first("limit") or 50)))
                 return
+            if parsed.path == "/api/report":
+                self._send_json(200, {"text": report_text()})
+                return
+            if parsed.path == "/api/backup":
+                self._send_json(200, backup.listing())
+                return
+            if parsed.path == "/api/preview/check":
+                self._send_json(200, preview_check((qs.get("url") or [""])[0][:500], self.server.server_address[1]))
+                return
             if parsed.path == "/api/apps":
                 self._send_json(200, apps.payload())
                 return
@@ -1424,13 +1512,13 @@ class SwarmHandler(BaseHTTPRequestHandler):
             return
 
         if parsed.path == "/api/projects":
-            self._send_json(200, {"projects": list_projects()})
+            self._send_json(200, {"projects": list_projects(), "removed": projects.removed()})
             return
 
         if parsed.path == "/api/workspace/tree":
             try:
                 ws = _resolve_workspace((qs.get("workspace") or [""])[0])
-                self._send_json(200, {"workspace": _rel_to_root(ws), "folder": str(ws), "tree": build_tree(ws)})
+                self._send_json(200, {"workspace": _rel_to_root(ws), "folder": str(ws), "tree": build_tree(ws), "ticket": file_ticket(_rel_to_root(ws))})
             except PermissionError as exc:
                 self._send_json(403, {"error": str(exc)})
             return
@@ -1673,16 +1761,12 @@ class SwarmHandler(BaseHTTPRequestHandler):
             return
 
         if self.path == "/api/projects":
-            name = str(body.get("name") or "").strip()
-            if not name or any(c in name for c in "/\\:*?\"<>|") or ".." in name:
-                self._send_json(400, {"error": "Invalid project name."})
+            try:
+                target = projects.create(body.get("name"))
+            except (ValueError, OSError) as exc:
+                self._send_json(409 if isinstance(exc, FileExistsError) else 400, {"error": str(exc)[:300]})
                 return
-            target = (auto_swarm.STATE_DIR / "workspaces" / name).resolve()
-            if target.exists():
-                self._send_json(409, {"error": f"Project already exists: {name}"})
-                return
-            target.mkdir(parents=True, exist_ok=True)
-            self._send_json(201, {"name": name, "path": _rel_to_root(target)})
+            self._send_json(201, {"name": target.name, "path": _rel_to_root(target)})
             return
 
         if self.path == "/api/workspace/save":
@@ -1831,6 +1915,22 @@ class SwarmHandler(BaseHTTPRequestHandler):
             ws = _chat_of(body.get("workspace"))
             out: Any = (CHAT.send(ws, text("text", chat.MAX_TEXT), text("build", 64) or None, text("ai", 80) or None, body.get("files")) if path == "/api/chat" else CHAT.stop(ws) if path.endswith("/stop")
                         else CHAT.build(ws, text("id", 20)) if path.endswith("/build") else CHAT.redo(ws, text("id", 20)) if path.endswith("/redo") else CHAT.undo(ws, text("id", 20)))
+        elif path == "/api/chat/test":
+            out = CHAT.test(_chat_of(body.get("workspace")), text("id", 20))
+        elif path == "/api/chat/clear":
+            out = CHAT.clear(_chat_of(body.get("workspace")))
+        elif path == "/api/chat/restore":
+            out = CHAT.bring_chat_back(_chat_of(body.get("workspace")), text("id", 40))
+        elif path in ("/api/projects/rename", "/api/projects/remove", "/api/projects/restore"):
+            out = change_project(path.rsplit("/", 1)[1], body)
+        elif path == "/api/backup":
+            out = backup.create(busy=RUNNER.is_running() or bool(CHAT.busy))
+        elif path == "/api/backup/restore":
+            out = backup.restore(body.get("id"))
+        elif path == "/api/backup/reveal":
+            place = backup.folder()
+            _explorer(place)
+            out = {"ok": True, "folder": str(place)}
         elif path == "/api/chat/use":
             out = CHAT.use(_chat_of(body.get("workspace")), text("id", 80) or None)
         elif path == "/api/chat/check":

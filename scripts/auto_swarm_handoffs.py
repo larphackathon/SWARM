@@ -18,7 +18,7 @@ REASONS = {
     "rate_limited": "reached its limit", "timeout": "took too long", "network": "could not be reached", "auth_failed": "its sign-in was refused", "auth_missing": "no account was available",
     "overloaded": "was too busy", "http_error": "answered with an error", "provider_error": "answered with an error", "model_unavailable": "is no longer offered", "credit_limit": "has no credit left",
     "empty_response": "gave no answer", "reasoning_only": "gave no answer", "truncated": "stopped halfway", "invalid_json": "sent something unreadable", "answer rejected": "its answer did not pass",
-    "unavailable": "was not available", "checks failed": "the checks failed", "review found faults": "the review found faults", "nonzero_cost": "reported a price",
+    "unavailable": "was not available", "not_allowed": "may not do this kind of step", "cooldown": "needs a pause", "checks failed": "the checks failed", "review found faults": "the review found faults", "nonzero_cost": "reported a price",
 }
 _CACHE: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 _LOCK = threading.Lock()
@@ -26,6 +26,11 @@ _LOCK = threading.Lock()
 
 def _name(key: str | None) -> str:
     return (key or "").split(":", 1)[-1] or "nobody"
+
+
+def plain(code: Any) -> str:
+    """What went wrong, for someone who does not know the codes."""
+    return REASONS.get(str(code), "could not do it")
 
 
 def kind_of(s: dict[str, Any]) -> str:

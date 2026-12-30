@@ -33,7 +33,7 @@ function missionSteps(d) {
     ...(quick ? [] : [{name: 'Plan', ok: !!d.plan_detail, text: d.plan_detail ? plural(tasks.length, 'task') : ''}]),
     {name: 'Build', p: tasks.length ? done / tasks.length : 0, ok: quick ? !!d.files_written?.length : tasks.length > 0 && done === tasks.length, text: quick ? (d.files_written?.length ? plural(d.files_written.length, 'file') : '') : tasks.length ? `${done} of ${tasks.length} done` : ''},
     {name: 'Check', ok: !!tested?.passed, text: tested ? (tested.passed ? (t?.total ? `${t.passed} of ${t.total} tests passed` : 'Passed') : 'Failed, needs repair') + repaired : ''},
-    {name: 'Review', ok: !!rv && !(d.open_issues || []).length && rv.verdict !== 'needs_fix', text: rv ? (rv.verdict === 'needs_fix' ? 'Found problems' : rv.verdict === 'pass' ? (rv.independent ? 'Passed by another model' : 'Passed') : say(rv.verdict)) : ''},
+    {name: 'Review', ok: !!rv && !(d.open_issues || []).length && rv.verdict !== 'needs_fix', text: rv ? (rv.verdict === 'needs_fix' ? 'Found problems' : rv.verdict === 'pass' ? (rv.independent ? 'Passed by another model' : 'Passed') : rv.verdict === 'skipped' ? 'Not reviewed' : say(rv.verdict)) : ''},
     {name: 'Deliver', ok: d.status === 'succeeded', text: d.status === 'succeeded' ? 'Delivered' : ''}];
   const at = d.status === 'succeeded' ? steps.length : steps.findIndex(s => !s.ok), live = d.live && d.status !== 'queued';
   return steps.map((s, i) => ({...s, state: i < at ? 'done' : i > at || d.status === 'queued' ? 'later' : live ? (d.paused ? 'held' : 'now') : 'stuck',
@@ -451,8 +451,8 @@ function workMap(d) {
   rows.push({label: 'Checks', note: 'SWARM runs them', nodes: [{id: 'validation', role: 'orchestrator', title: 'Tests and checks'}]});
   const repairs = extra('repair-'), reviews = extra('review-');
   for (let i = 0; i < repairs.length; i += per) rows.push({label: i ? '' : 'Repairs', note: '', nodes: repairs.slice(i, i + per)});
-  const shown = reviews.length ? reviews : [{id: 'review', role: 'reviewer', title: 'Independent review'}];
-  for (let i = 0; i < shown.length; i += per) rows.push({label: i ? '' : 'Review', note: i ? '' : 'another model', nodes: shown.slice(i, i + per)});
+  const shown = reviews.length ? reviews : [{id: 'review', role: 'reviewer', title: 'Review'}];
+  for (let i = 0; i < shown.length; i += per) rows.push({label: i ? '' : 'Review', note: !i && d.review?.independent ? 'another model' : '', nodes: shown.slice(i, i + per)});
   const H = 64, GAP = 30, at = {};
   rows.forEach((r, y) => r.nodes.forEach((n, x) => { at[n.id] = {x: (x + .5) / r.nodes.length * 100, y: y * (H + GAP)}; }));
   const waits = new Set(tasks.flatMap(t => t.depends_on || [])), edges = [];
@@ -503,16 +503,16 @@ DO['agent-close'] = () => { const was = M.agent; Object.assign(M, {agent: null, 
 
 function checksPart(d) {
   const v = d.validation, t = d.final_test, rv = d.review, fails = (d.attempts || []).filter(a => a.error), out = t && [t.stdout ?? t.output, t.stderr].filter(Boolean).join('\n');
-  if (!v && !t && !rv && !fails.length) return `<div class="scroll-area">${empty('Nothing has been checked yet', 'SWARM runs the tests itself once the files are written. Then a different model reviews the result.')}</div>`;
+  if (!v && !t && !rv && !fails.length) return `<div class="scroll-area">${empty('Nothing has been checked yet', 'SWARM runs the tests itself once the files are written. The lead may read the result over, and SWARM says here who did.')}</div>`;
   return `<div class="scroll-area"><div class="split-page"><div>
       ${v || t ? `<section class="panel"><div class="panel-head"><h2>Latest check run</h2>${v || t.exit_code !== undefined ? status('check', (v ? v.passed : t.exit_code === 0) ? 'Passed' : 'Failed', (v ? v.passed : t.exit_code === 0) ? 'ok' : 'err') : ''}</div>
         <div class="table-wrap"><table><thead><tr><th>Command</th><th>Result</th></tr></thead><tbody>${t?.argv ? `<tr><td class="mono">${esc(t.argv.join(' '))}</td><td>${t.total ? `${t.passed} of ${t.total} tests passed, ` : ''}exit ${t.exit_code}</td></tr>` : ''}${(v?.checks || []).map(c => `<tr><td class="mono">${esc(c.argv.join(' '))}</td><td>exit ${esc(c.exit_code ?? c.status)}</td></tr>`).join('')}</tbody></table></div>
         ${v?.problems?.length ? `<h3>Problems</h3><pre class="log">${esc(v.problems.join('\n\n'))}</pre>` : ''}
         ${out ? `<details data-k="out"><summary>Test output</summary><pre class="log">${esc(out)}</pre></details>` : ''}</section>` : ''}
-      ${rv ? `<section class="panel"><div class="panel-head"><h2>Review</h2>${status(rv.verdict)}</div><p>${esc(rv.summary || '')}</p>${rv.critical_issues?.length ? `<h3>Must be fixed</h3>${list(rv.critical_issues)}` : ''}${rv.suggestions?.length ? `<h3>Suggestions</h3>${list(rv.suggestions)}` : ''}</section>` : ''}
+      ${rv ? `<section class="panel"><div class="panel-head"><h2>Review</h2>${['skipped', 'same_ai'].includes(rv.state) ? status('review', rv.state === 'skipped' ? 'Not reviewed' : 'Same AI', 'warn') : status(rv.verdict)}</div><p>${esc(rv.summary || rv.why || '')}</p>${rv.critical_issues?.length ? `<h3>Must be fixed</h3>${list(rv.critical_issues)}` : ''}${rv.suggestions?.length ? `<h3>Suggestions</h3>${list(rv.suggestions)}` : ''}</section>` : ''}
       ${fails.length ? `<section class="panel"><h2>Attempts that failed</h2>${list(fails, a => `<span class="mono">${esc(a.model_key)}</span> ${esc(a.error)}`)}</section>` : ''}
     </div><div>
-      ${rv ? `<section class="panel"><h2>Reviewer</h2>${kv('Model', `<span class="mono">${esc(rv.reviewer_model || 'none')}</span>`)}${rv.independent === undefined ? '' : kv('Different model from the authors', rv.independent ? 'Yes' : 'No')}</section>` : ''}
+      ${rv && rv.state !== 'skipped' ? `<section class="panel"><h2>Reviewer</h2>${kv('Model', `<span class="mono">${esc(rv.reviewer_model || rv.by || 'none')}</span>`)}${rv.independent === undefined ? '' : kv('Different model from the authors', rv.independent ? 'Yes' : 'No')}</section>` : ''}
       ${d.repairs?.length ? `<section class="panel"><h2>Repairs</h2>${list(d.repairs, r => esc(r.fix || r.problem?.split('\n')[0] || 'Repaired'))}</section>` : ''}
       ${isMission(d) && d.plan_detail?.tests?.length ? `<section class="panel"><h2>Tests in the plan</h2><p class="mono">${esc(d.plan_detail.tests.join(' '))}</p></section>` : ''}
     </div></div></div>`;

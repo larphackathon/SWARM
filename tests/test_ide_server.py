@@ -7,6 +7,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import ThreadingHTTPServer
 from pathlib import Path
@@ -68,6 +69,48 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(self.call("/api/operator/policy", {}, Origin="null")[0], 403)  # a sandboxed preview
         self.assertEqual(self.call("/api/state", Host="evil.example")[0], 403)
         self.assertEqual(self.call("/api/operator/policy", {"paused": True}, Origin=self.origin)[0], 200)
+
+    def test_projects_chats_and_backups_over_http(self):
+        root = self.ws / "all"
+        for target, name, value in ((ui.chat, "PROJECTS_DIR", root / "workspaces"), (ui.projects, "SANDBOX", root / "sandbox"), (ui.projects, "REMOVED_DIR", root / "removed"), (ui.chat, "CHAT_DIR", root / "chat"),
+                                    (ui.backup, "BACKUP_DIR", root / "exports"), (ui.backup, "STAGE_DIR", root / "restoring"), (engine, "RUNS_DIR", root / "runs")):
+            patcher = mock.patch.object(target, name, value)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for path in ("/api/projects/remove", "/api/projects/rename", "/api/projects/restore", "/api/chat/test", "/api/chat/clear", "/api/chat/restore", "/api/backup", "/api/backup/restore", "/api/backup/reveal"):
+            self.assertEqual((self.call(path, {}, owner=False)[0], self.call(path, {}, Origin="http://evil.example")[0]), (401, 403), path)
+        for path in ("/api/report", "/api/backup", "/api/preview/check?url=http://localhost:1"):
+            self.assertEqual(self.call(path, owner=False)[0], 401, path)
+        made = self.call("/api/projects", {"name": "tea"})
+        self.assertEqual((made[0], self.call("/api/projects", {"name": "tea"})[0], self.call("/api/projects", {"name": "../x"})[0]), (201, 409, 400))
+        path = made[1]["path"]
+        tree = self.call(f"/api/workspace/tree?workspace={path}")[1]
+        (root / "workspaces" / "tea" / "index.html").write_text("<h1>Tea</h1>", encoding="utf-8")
+        quoted = urllib.parse.quote(path, safe="")
+        self.assertEqual(self.call(f"/preview/{tree['ticket']}/{quoted}/index.html", owner=False)[0], 200)
+        self.assertEqual(self.call(f"/preview/{'0' * 32}/{quoted}/index.html", owner=False)[0], 401)
+        self.assertEqual(self.call("/api/projects/rename", {"path": path, "name": "green tea"})[1]["name"], "green tea")
+        path = path.replace("tea", "green tea")
+        ui.CHAT._add(root / "workspaces" / "green tea", "owner", "hello")
+        ui.CHAT.busy[str(ui.chat.GENERAL)] = {"cancel": threading.Event()}
+        try:
+            self.assertEqual(self.call("/api/projects/remove", {"path": path})[0], 409)
+        finally:
+            ui.CHAT.busy.clear()
+        self.assertEqual(self.call("/api/projects/remove", {"path": self.rel})[0], 400)  # not made by SWARM
+        self.assertEqual(self.call("/api/projects/remove", {"path": ""})[0], 400)
+        old = self.call("/api/chat/clear", {"workspace": path})[1]["id"]
+        self.assertEqual(self.call("/api/chat/restore", {"workspace": path, "id": old})[1], {"id": None})
+        made = self.call("/api/backup", {})[1]
+        gone = self.call("/api/projects/remove", {"path": path})[1]
+        self.assertIn(gone["id"], [r["id"] for r in self.call("/api/projects")[1]["removed"]])
+        self.assertEqual(self.call("/api/backup/restore", {"id": made["id"]})[1]["projects"], ["green tea"])
+        self.assertEqual(self.call("/api/projects/restore", {"id": gone["id"]})[1]["name"], "green tea-2")
+        self.assertEqual(self.call("/api/backup/restore", {"id": "../../x"})[0], 404)
+        with mock.patch.object(ui, "_explorer") as shown:
+            self.assertEqual(self.call("/api/backup/reveal", {})[0], 200)
+        shown.assert_called_once_with((root / "exports").resolve())
+        self.assertIn("SWARM problem report", self.call("/api/report")[1]["text"])
 
     def test_the_window_can_read_updates_and_programs(self):
         with mock.patch.object(ui.programs, "rows", return_value=[]):

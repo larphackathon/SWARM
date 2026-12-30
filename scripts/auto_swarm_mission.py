@@ -37,6 +37,7 @@ from typing import Any, Callable
 import auto_swarm as engine
 import auto_swarm_autonomy as autonomy
 import auto_swarm_git as git
+import auto_swarm_handoffs as handoffs
 import auto_swarm_memory as memory
 import auto_swarm_operator as desktop
 import auto_swarm_work as work_record
@@ -667,7 +668,7 @@ class Mission:
                 return
             lead = {"at": iso_now(), "model": model, "model_key": key, "account_id": account_id, "why": why}
             if not key.startswith("claude:") and self.claude:
-                lead["claude"] = self._claude_out() or "Claude's answers could not be used"
+                lead["claude"] = self._claude_out() or self._claude_failed()
             self.r["lead"] = lead
             self.r["leads"] = [*(self.r.get("leads") or []), lead][-20:]
         self.emit("lead_chosen", f"{model} is leading. {why}." + (f" Claude is not: {lead['claude']}" if lead.get("claude") else ""), role="mainlead", agent="mainlead", model=key)
@@ -682,6 +683,11 @@ class Mission:
         if self._claude_used() >= self.claude.MAX_PER_MISSION:
             return f"this mission used its {self.claude.MAX_PER_MISSION} Claude requests"
         return self.claude.status()["why"]
+
+    def _claude_failed(self) -> str | None:
+        """What really went wrong with Claude in this mission. None when it was not asked, or its answers were fine."""
+        a = next((a for a in reversed(self.r["attempts"]) if a["provider"] == "claude"), None)
+        return f"It {handoffs.plain(a['error'])}" if a and a.get("error") else None
 
     def _lead_candidates(self, excluded: set[str], need_tokens: int) -> list[dict[str, Any]]:
         preferred = self.r.get("preferred_model") or engine.providers.load_routing()["role_models"].get("mainlead")
@@ -760,7 +766,7 @@ class Mission:
 
         def work() -> None:
             try:
-                with attributed(run_id=self.r["id"], role=role, subtask=aid, cancel=ended or self.cancel):
+                with attributed(run_id=self.r["id"], role="lead" if self.small and meta["provider"] == "claude" and role != "mainlead" else role, subtask=aid, cancel=ended or self.cancel):
                     box["resp"] = self.caller(meta, messages, timeout=CALL_TIMEOUT, on_delta=on_delta)
             except BaseException as exc:  # carried over to the waiting thread
                 box["error"] = exc
@@ -1071,6 +1077,8 @@ class Mission:
 
     def _backup(self, paths: list[str]) -> None:
         for rel in paths:
+            fresh = [p.relative_to(self.ws).as_posix() for p in (self.ws / rel).parents if self.ws in p.parents and not p.exists()]
+            self.r["folders_created"] = sorted({*self.r.get("folders_created", []), *fresh})
             here = _hash(self.ws / rel)
             if here and self.r["hashes"].get(rel) and here != self.r["hashes"][rel]:  # someone edited our file since: keep their version too
                 kept = BACKUPS_DIR / self.r["id"] / "_edited" / here[:12] / rel
@@ -1601,11 +1609,66 @@ def load_record(run_id: str, runs_dir: Path | None = None) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def blocked(r: dict[str, Any]) -> dict[str, Any] | None:
+    """Why a mission stands still and what the owner can do, in plain words."""
+    if r["status"] not in ("blocked", "failed", "interrupted"):
+        return None
+    why = str(r.get("summary") or "SWARM stopped while this mission was running. What was finished is kept.")
+    retry = bool(r.get("resumable")) and not r.get("restored")
+    again = [{"text": "Press Resume to go on from where it stopped."}] if retry else []
+    connect = {"text": "Connect another AI, or wait until one of yours is ready again.", "to": "accounts"}
+    if r["status"] == "interrupted":
+        steps = again
+    elif why.startswith("No free model is available"):
+        why, steps = "No AI could work on this at that moment. All of them failed, are waiting for a limit to end, or none is connected.", [connect, *again]
+    elif why.startswith("No usable answer"):
+        last = next((a for a in reversed(r.get("attempts") or []) if a.get("error")), None)
+        who = str((last or {}).get("model") or "").rsplit("/", 1)[-1]
+        why, steps = "The AIs that were asked gave no usable answer." + (f" The last one, {who}, {handoffs.plain(last['error'])}." if who else ""), [connect, *again]
+    elif "did not allow" in why:
+        steps = [{"text": "Press Resume, and say yes when SWARM asks.", "to": "approvals"}] if retry else []
+    elif why.startswith("This step needs a model on this PC"):
+        steps = [{"text": "Start the model on this PC.", "to": "accounts"}, *again]
+    elif why.startswith("Stopped after"):
+        steps = again
+    elif retry:
+        steps = [{"text": "Look at what was made so far."}, {"text": "Press Resume to give it more tries, or say in the chat what should be different."}]
+    else:
+        steps = []
+    return {"why": why, "retry": retry, "steps": steps}
+
+
+def reviewed(r: dict[str, Any]) -> dict[str, Any] | None:
+    """Who looked at the finished work. It never sounds like more than what happened."""
+    old = r.get("review") if isinstance(r.get("review"), dict) else None
+    if old:
+        by = old.get("reviewer_model")
+        if old.get("verdict") == "skipped" or not by:
+            return {**old, "state": "skipped", "by": None, "why": "No other AI was free to look at it. Only the automatic checks ran."}
+        if old.get("independent"):
+            return {**old, "state": "done", "by": by, "why": "Another AI looked at the work."}
+        return {**old, "state": "same_ai", "by": by, "why": "The AI that looked at it also wrote part of it."}
+    if r["status"] != "succeeded" or r.get("kind") != "mission":
+        return None
+    none = {"verdict": "skipped", "independent": False, "summary": "", "critical_issues": [], "suggestions": []}
+    by = (r.get("delivery") or {}).get("by")
+    good = [a for a in r.get("attempts") or [] if not a.get("error")]
+    looked = bool(good) and max(good, key=lambda a: a.get("started_at") or "").get("agent") == "mainlead" and any(a.get("agent") != "mainlead" for a in good)
+    if by and looked:
+        wrote = {t.get("actual_model") for t in r.get("tasks") or [] if t.get("wrote")} | {x.get("model") for x in r.get("repairs") or []}
+        if wrote - {None} and not any(same_model(by, w) for w in wrote if w):
+            return {**none, "verdict": "pass", "independent": True, "state": "done", "by": by, "why": "The lead looked at work that another AI wrote."}
+        return {**none, "state": "same_ai", "by": by, "why": "The AI that wrote it read it over once more. No other AI looked at it."}
+    return {**none, "state": "skipped", "by": None, "why": "No other AI looked at this. The lead wrote it, and only the automatic checks ran."}
+
+
 def prepare_resume(record: dict[str, Any], extra_repairs: int = 3) -> dict[str, Any]:
     if record.get("kind") != "mission":
         raise ValueError("Not a mission.")
     if record["status"] == "succeeded":
         raise ValueError("This mission already succeeded.")
+    if record.get("restored"):
+        raise ValueError("This mission came from a backup. You can read it, but not resume it.")
     record["repair_budget"] = len(record["repairs"]) + max(1, min(extra_repairs, 6))
     if record["status"] == "queued":
         return record
@@ -1619,6 +1682,8 @@ def revert(run_id: str, runs_dir: Path | None = None) -> dict[str, Any]:
     r = load_record(run_id, runs_dir)
     if r.get("kind") != "mission":
         raise ValueError("Only missions keep originals to go back to.")
+    if r.get("restored"):
+        raise ValueError("This mission came from a backup, and what is needed to take it back did not come along.")
     if engine._lock_is_active(engine.LOCKS_DIR / f"{run_id}.lock"):
         raise ValueError("Stop the mission first.")
     ws, store = Path(r["workspace"]), BACKUPS_DIR / run_id
@@ -1640,6 +1705,11 @@ def revert(run_id: str, runs_dir: Path | None = None) -> dict[str, Any]:
             restored.append(rel)
         else:
             skipped.append(rel)
+    for rel in sorted(r.get("folders_created") or [], key=len, reverse=True):  # and the folders that were made for these files, when nothing else is in them
+        try:
+            engine.safe_rel_path(rel, ws).rmdir()
+        except OSError:
+            pass
     r["reverted"] = {"at": iso_now(), "restored": restored, "set_aside": moved, "skipped": skipped}
     atomic_write_json(runs_dir / f"{run_id}.json", r)
     return r["reverted"]

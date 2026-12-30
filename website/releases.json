@@ -11,7 +11,7 @@
       "size": 1733051,
       "changes": [
         "Files that SWARM made open from the chat, and Show in folder selects them in Windows.",
-        "Run the tests of an answer from the chat, and see what they said.",
+        "Run the tests of your project from the chat, and see what they said.",
         "Start a chat afresh and bring an earlier one back. Rename or remove a project. Nothing is deleted.",
         "Undo says that an answer was undone, and Bring it back restores its files.",
         "Backup and report in Settings: save projects, chats, missions and memory in one ZIP without your keys, and copy a short report when something is wrong.",

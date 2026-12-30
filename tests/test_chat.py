@@ -429,6 +429,8 @@ class ChatTests(unittest.TestCase):
             self.assertEqual((old.read_bytes(), new.read_bytes()), after)
             self.assertEqual((look()["undone"], look()["undo"], "redo" in look()), (None, True, False))
         c.undo(self.ws, said["id"])
+        self.assertFalse(new.parent.exists())  # the folder was made for that file
+        new.parent.mkdir()
         new.write_text("mine", encoding="utf-8")
         with self.assertRaisesRegex(RuntimeError, "sub/new file.cmd is in the project again"):
             c.redo(self.ws, said["id"])

@@ -2,7 +2,7 @@
 
 ## 2.2.0 (2026-12-30)
 
-- **Run the tests** on an answer that came with tests, and see what they said.
+- **Run the tests** on an answer that changed files, in a project that has tests, and see what they said.
 - Start a chat afresh, and bring an earlier conversation back. Rename or remove a project. Nothing is
   deleted: removed projects wait under **Projects**.
 - **Backup and report** in Settings: one ZIP with projects, chats, missions and memory, without your keys,
@@ -12,8 +12,8 @@
 - **Preview** opens the pages of your project, and says when nothing answers at an address.
 - Files made in the chat are listed under **Outputs** too.
 - SWARM says that an app is open only when its window really opened.
-- Changes from one AI to another have a reason in plain words. "Ask Gemini" no longer waits a minute
-  without a word.
+- Changes from one AI to another have a reason in plain words. When you ask for Gemini and its model
+  stays silent for 20 seconds, SWARM asks another of its models too, and the first answer counts.
 - Settings shows the local models that were found but not turned on yet.
 - New projects start with Git when Git is installed, so checkpoints work from the first mission.
 - First steps in the chat, which you can hide.

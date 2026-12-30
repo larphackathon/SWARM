@@ -466,23 +466,35 @@ def _ps_json(script: str, timeout: int = 30) -> Any:
     return data if isinstance(data, list) else [data]
 
 
+def _is_app(w: dict[str, Any], name: str, program: str, pid: int) -> bool:
+    """Whether this window belongs to the app that was asked for. Another window that opens at the same moment proves nothing."""
+    app = str(w.get("app") or "").lower()
+    names = {name.lower(), Path(name).stem.lower(), Path(program).stem.lower()}
+    return w.get("pid") == pid or app in names or any(len(n) >= 4 and app.startswith(n) for n in names)
+
+
 def _do_open_app(p: dict[str, Any], cancel: threading.Event) -> dict[str, Any]:
     name = p["app"].strip()
     exe = load_policy()["approved_apps"].get(name.lower(), name)
     target = shutil.which(exe) or (exe if Path(exe).is_file() else None)
     if not target:
         raise RuntimeError(f"{exe} was not found.")
-    before = {w["hwnd"] for w in list_windows()}
+    before = {w["hwnd"]: w for w in list_windows()}
     argv = [target] + ([str(resolve_path(p["file"], write=False)[0])] if p.get("file") else [])
     proc = subprocess.Popen(argv, env=scrubbed_env(), cwd=str(HOME), close_fds=True)
-    for _ in range(40):
+    for turn in range(40):
         time.sleep(0.25)
-        fresh = [w for w in list_windows() if w["hwnd"] not in before]
+        now = [w for w in list_windows() if _is_app(w, name, target, proc.pid)]
+        fresh = next((w for w in now if w["hwnd"] not in before or w["title"] != before[w["hwnd"]]["title"]), None)
         if fresh:
-            return {"opened": name, "window": fresh[0]}
+            return {"opened": name, "window": fresh, "shown": True}
+        if turn >= 12 and now:  # some apps put everything in the window that was open already
+            return {"opened": name, "window": now[0], "shown": True, "note": f"{name.capitalize()} was open already."}
         if cancel.is_set():
             break
-    return {"opened": name, "pid": proc.pid, "window": None, "note": "Started, but no new window appeared within 10 seconds."}
+    if proc.poll() not in (None, 0):
+        raise RuntimeError(f"{name.capitalize()} closed again at once, so it is not open.")
+    return {"opened": name, "pid": proc.pid, "window": None, "shown": False, "note": f"I started {name}, but no window of it appeared within 10 seconds. Look at your taskbar."}
 
 
 def _do_screenshot(p: dict[str, Any], _c: threading.Event) -> dict[str, Any]:
@@ -791,7 +803,7 @@ class Operator:
                 self.running.pop(req["id"], None)
         data = result.get("data") or {}
         self._log("finished", req, status=result["status"], error=result.get("error"), exit_code=data.get("exit_code"),
-                  screenshot=data.get("file"), **({"app": data["app"], "link": data["link"], "note": data["text"][:300]} if req["kind"] == "app_action" and data.get("changed") else {}), elapsed_ms=round((time.monotonic() - started) * 1000, 1))
+                  screenshot=data.get("file"), **({"app": data["app"], "link": data["link"], "note": data["text"][:300]} if req["kind"] == "app_action" and data.get("changed") else {}), **({"shown": data.get("shown"), "note": data.get("note")} if req["kind"] == "open_app" else {}), elapsed_ms=round((time.monotonic() - started) * 1000, 1))
         return result
 
     @staticmethod

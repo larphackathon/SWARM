@@ -16,6 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+import auto_swarm_autonomy as autonomy
 from auto_swarm_base import redact, scrubbed_env
 from auto_swarm_operator import SECRET_FILE_RE
 
@@ -204,6 +205,17 @@ def diff(ws: Path, path: str | None = None, *, staged: bool = False, commit: str
 
 
 # ---------------------------------------------------------------- saving
+
+def begin(ws: Path) -> bool:
+    """History for a folder that SWARM has just made, so that every build has something to go back to. Without Git it simply has none."""
+    if autonomy.mode("git_checkpoint") == "off" or is_repo(ws) or any(ws.iterdir()):
+        return False
+    try:
+        _git(ws, "init", "-b", "main", change=True)
+        return True
+    except (GitError, OSError, ValueError):
+        return False
+
 
 def init(ws: Path) -> dict[str, Any]:
     if is_repo(ws):
