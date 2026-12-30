@@ -54,7 +54,7 @@
     },
     {
       "source": "/download/SWARM.zip",
-      "destination": "/download/SWARM-2.1.3.zip",
+      "destination": "/download/SWARM-2.2.0.zip",
       "permanent": false
     }
   ],

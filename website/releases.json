@@ -1,19 +1,25 @@
 {
   "about": "The versions of SWARM for Windows, newest first. SWARM's own update check can read this file. See https://swarm-workforce.vercel.app/releases.html",
-  "latest": "2.1.3",
+  "latest": "2.2.0",
   "releases": [
     {
-      "version": "2.1.3",
+      "version": "2.2.0",
       "date": "2026-12-30",
-      "title": "Open what SWARM made",
-      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.1.3.zip",
+      "title": "Open your files, run the tests, back up your work",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.2.0.zip",
       "sha256": "825d3e6c021a4ea1a16ab00d8402d723d3acb9d044db7aa7a80f5076229326ff",
       "size": 1733051,
       "changes": [
-        "Files that SWARM made can be opened from the chat: click a name to read it beside the conversation.",
-        "Show in folder opens the Windows folder with the file selected, from the chat, Files, Projects and Outputs. SWARM only shows the file and never starts it.",
-        "A project made from General chat shows its files, instead of an empty page.",
-        "An answer you undid says so, and Bring it back restores its files."
+        "Files that SWARM made open from the chat, and Show in folder selects them in Windows.",
+        "Run the tests of an answer from the chat, and see what they said.",
+        "Start a chat afresh and bring an earlier one back. Rename or remove a project. Nothing is deleted.",
+        "Undo says that an answer was undone, and Bring it back restores its files.",
+        "Backup and report in Settings: save projects, chats, missions and memory in one ZIP without your keys, and copy a short report when something is wrong.",
+        "A blocked mission says why and what you can do. A result says when no other AI reviewed it.",
+        "Every AI account shows whether it can cost money.",
+        "Preview opens the pages of your project, and says when nothing answers at an address.",
+        "First steps in the chat for a new copy, which you can hide.",
+        "The website shows all its pages and the download on a phone."
       ],
       "known": [
         "GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.",
