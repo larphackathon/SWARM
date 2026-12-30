@@ -49,7 +49,7 @@ explains each provider. Press **Test** after saving.
 1. Open **Projects**, type a name and press **Create**.
 2. Press **New mission**, pick an example or describe a goal, then press **Start mission**.
 3. Watch the plan, the specialists and the checks in the mission that opens.
-4. When it says **Done**, open **Outputs** to see the files.
+4. When it says **Done**, open **Outputs** to see the files, or press **Show in folder** in the chat.
 
 ## Update or remove
 

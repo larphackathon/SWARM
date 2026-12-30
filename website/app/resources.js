@@ -2,7 +2,7 @@
    Everything here comes from the accounts, the use counts and the mission records. What nobody reports is said to be unknown. */
 const RS = {accounts: null, usage: null, claude: null, pcs: null, hand: null, q: '', kind: ''};
 const RES_TABS = [['accounts', 'Accounts'], ['resources', 'Use now'], ['resources/pc', 'This PC'], ['resources/switches', 'Switches']];
-const WHY = {rate_limited: 'Reached its limit', 'answer rejected': 'Answer did not pass', network: 'Could not be reached', auth_failed: 'Key was refused', auth_missing: 'No key', timeout: 'Took too long', empty_response: 'Sent no answer', reasoning_only: 'Sent no answer', paid_blocked: 'Would cost money'};
+const WHY = {rate_limited: 'Reached its limit', 'answer rejected': 'Answer did not pass', network: 'Could not be reached', auth_failed: 'Key was refused', auth_missing: 'No key', timeout: 'Took too long', empty_response: 'Sent no answer', reasoning_only: 'Sent no answer', paid_blocked: 'Would cost money', not_allowed: 'Not used for this kind of work', model_unavailable: 'Is not available now', malformed_json: 'Answer could not be read'};
 const why = r => esc(WHY[r] || say(r || 'Not recorded'));
 const nameOf = key => String(key || '').split(':').slice(1).join(':') || key;
 const modelTag = key => (key ? `<span class="mono">${esc(nameOf(key))}</span><small>${esc(brandOf(key.split(':')[0]))}</small>` : '');

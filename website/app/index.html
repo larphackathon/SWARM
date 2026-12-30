@@ -23,7 +23,7 @@
 <body>
   <a class="skip" href="#main">Skip to the page</a>
 <!-- Made from scripts/ide_assets/index.html by scripts/build_site_docs.py. -->
-<section class="pv" aria-label="About this preview"><p><strong>Preview with sample data.</strong> Nothing runs here.</p>
+<section class="pv" aria-label="About this preview"><p><strong>Sample data, not live.</strong> <span>Nothing runs here, and nothing is saved or sent.</span></p>
   <nav aria-label="Parts of this website"><a href="../index.html">Introduction</a><a href="index.html" aria-current="true">Preview</a></nav></section>
 <svg hidden aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 16 16"><path d="M2.5 7 8 2.5 13.5 7v6.5h-4v-4h-3v4h-4z"/></symbol>
@@ -151,6 +151,7 @@
       <section class="view" id="view-files"><div class="files">
         <aside class="tree" aria-label="Project files">
           <div class="tree-head"><h2>Files</h2><span class="grow"></span>
+            <button class="btn ghost icon sm" data-do="show-active" data-tip="Show in folder" aria-label="Show in the Windows folder"><svg><use href="#i-projects"/></svg></button>
             <button class="btn ghost icon sm" id="btnNewFile" data-tip="New file" aria-label="New file"><svg><use href="#i-plus"/></svg></button>
             <button class="btn ghost icon sm" id="btnRefreshTree" data-tip="Reload the list" aria-label="Reload the file list"><svg><use href="#i-refresh"/></svg></button></div>
           <div id="fileTree"></div>
@@ -192,6 +193,7 @@
 
       <section class="view" id="view-preview">
         <form class="toolbar" id="previewForm">
+          <select id="previewPage" class="field" aria-label="Page of this project" hidden></select>
           <input id="previewUrl" class="field grow mono" placeholder="http://127.0.0.1:8000/" aria-label="App address">
           <button class="btn sm">Load</button>
           <span class="seg" role="group" aria-label="Preview size">
@@ -200,7 +202,7 @@
           <a id="btnPreviewExternal" class="btn secondary sm" target="_blank" rel="noopener" hidden>Open in a tab</a>
         </form>
         <div class="preview-stage">
-          <div class="empty" id="previewEmpty"><strong>Nothing loaded</strong>Start your app in the terminal, then enter its address on this PC. Pages made by a mission open directly from Outputs.<div class="row center"><a class="btn secondary sm" href="#outputs">Open Outputs</a></div></div>
+          <div class="empty" id="previewEmpty"><strong>Nothing loaded</strong>Choose a page of your project above. If you run an app from the terminal, enter its address on this PC.<div class="row center"><a class="btn secondary sm" href="#outputs">Open Outputs</a></div></div>
           <iframe id="previewFrame" title="App preview" sandbox="allow-scripts allow-forms allow-modals allow-same-origin" class="preview-frame" src="about:blank" hidden></iframe>
         </div>
       </section>

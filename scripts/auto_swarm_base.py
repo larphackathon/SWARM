@@ -61,6 +61,13 @@ def redact(text: Any) -> str:
     return SECRET_RE.sub("[REDACTED]", out)
 
 
+def holds_known_secret(text: str) -> bool:
+    """Whether a key that SWARM knows stands in this text, whatever it looks like."""
+    with _SECRETS_LOCK:
+        known = list(_KNOWN_SECRETS)
+    return any(v in text for v in [*known, *(v for v in (os.environ.get(n) for n in SECRET_ENV_NAMES) if v and len(v) >= 8)])
+
+
 def scrubbed_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     """Environment for child processes, without anything that looks like a credential."""
     env = {k: v for k, v in os.environ.items() if not SECRET_ENV_RE.search(k)}

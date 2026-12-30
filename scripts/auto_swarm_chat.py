@@ -10,7 +10,9 @@ changes files or needs more thought, and then the strongest available AI answers
 from __future__ import annotations
 
 import contextvars
+import importlib.util
 import json
+import os
 import re
 import shutil
 import threading
@@ -26,6 +28,7 @@ import auto_swarm_apps as apps
 import auto_swarm_autonomy as autonomy
 import auto_swarm_claude as claude
 import auto_swarm_files as attachments
+import auto_swarm_git as git
 import auto_swarm_local as local_models
 import auto_swarm_memory as memory
 import auto_swarm_mission as missions
@@ -33,7 +36,7 @@ import auto_swarm_operator as desktop
 import auto_swarm_providers as providers
 import auto_swarm_runtime as runtime
 import auto_swarm_work as work_record
-from auto_swarm_base import STATE_DIR, ProviderError, atomic_write_json, attributed, iso_now, read_json, redact, utc_now
+from auto_swarm_base import STATE_DIR, ProviderError, atomic_write_json, attributed, iso_now, read_json, redact, replace_with_retry, utc_now
 
 CHAT_DIR = STATE_DIR / "chat"
 GENERAL = CHAT_DIR / "general"  # the chat without a project. No such folder exists: it only names the conversation
@@ -120,6 +123,15 @@ def _file(ws: Path) -> Path:
     return CHAT_DIR / memory._file(ws).name
 
 
+def old_dir(stem: str) -> Path:
+    """Where the earlier conversations of one chat are."""
+    return CHAT_DIR / "old" / stem
+
+
+def new_id() -> str:
+    return f"{utc_now():%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:6]}"
+
+
 def ai_of(key: str, actual: str | None = None) -> dict[str, Any]:
     """How an AI is shown to the owner: a name people know, the exact model, and where it runs."""
     provider, _, model = key.partition(":")
@@ -167,6 +179,7 @@ class Chat:
         self.runner, self.caller = runner, caller
         self.lock = threading.RLock()
         self.busy: dict[str, dict[str, Any]] = {}  # project -> the answer being written
+        self.kept: dict[str, tuple[float, dict[str, Any]]] = {}  # earlier chats, as far as they were read
         self.looked = -60.0
         self.desk: dict[str, dict[str, Any]] = {}  # what became of an action before its message was saved
         desktop.OPERATOR.listeners.append(self._decided)
@@ -438,7 +451,12 @@ class Chat:
         end = next((i for i, m in enumerate(rows) if m["id"] == before), len(rows)) if before else len(rows)
         start = max(0, end - max(1, min(limit, 200)))
         shown = [{**m, "workspace": _short(m["workspace"])} if m.get("workspace") else m for m in rows[start:end]]
-        return {"messages": shown, "more": start > 0, "thinking": {k: now.get(k) for k in ("ai", "since", "doing", "asking")} if now else None, "general": ws == GENERAL, "using": self._using(ws), "attach": attachments.LIMITS}
+        shown = [{**m, "redo": missions.can_bring_back(m["job"], JOBS_DIR)} if m.get("undone") and m.get("job") else m for m in shown]
+        tested: dict[str, list[str] | None] = {}
+        for i, m in enumerate(shown):
+            if m.get("job") and m.get("files"):
+                shown[i] = {**m, "tests": self._tests(ws, m, now, tested)}
+        return {"old": self._old(ws), "messages": shown, "more": start > 0, "thinking": {k: now.get(k) for k in ("ai", "since", "doing", "asking")} if now else None, "general": ws == GENERAL, "using": self._using(ws), "attach": attachments.LIMITS}
 
     # ---- a message from the owner
 
@@ -455,7 +473,7 @@ class Chat:
                 raise RuntimeError(f"Nothing was sent. {now['why']}")
         with self.lock:
             if str(ws) in self.busy:
-                raise RuntimeError("The lead is still answering your last message. Wait a moment, or stop it.")
+                raise RuntimeError("The tests are still running. Wait a moment, or stop them." if self.busy[str(ws)].get("testing") else "The lead is still answering your last message. Wait a moment, or stop it.")
             asked = self._add(ws, "owner", text, build=build, to=ai or None, **({"attachments": [{k: r[k] for k in ("id", "name", "path", "kind", "size")} for r in rows]} if rows else {}))
             attachments.mark_sent(rows)
             job = self.busy[str(ws)] = {"id": f"chat|{asked['id']}", "ai": None, "since": iso_now(), "doing": None, "asking": None, "cancel": threading.Event(), "files": rows}
@@ -511,6 +529,9 @@ class Chat:
             fields = {"text": "", "state": "failed", "error": "You stopped this answer."}
         except Exception as exc:  # the owner always gets an answer, even when it is that something broke
             fields = {"text": "", "state": "failed", "error": redact(str(exc))[:400] or type(exc).__name__}
+        finally:
+            for late in (job.get("late") or {}).values():
+                self._forget(late)
         news = list({c["id"]: c for c in job.get("changes") or []}.values())
         with self.lock:
             if fields.get("approval"):  # the owner may already have answered on the Approvals page
@@ -540,7 +561,7 @@ class Chat:
             return
         done = event["event"] == "finished"
         fields = {"state": "approved" if event["event"] == "approved" else "expired" if event.get("by") == "expired" else "refused" if event["event"] == "denied" else "done" if done and event.get("status") == "done" else "failed",
-                  "result": redact(str(event.get("error") or ""))[:300] or ("It is open." if done and event.get("status") == "done" else "You did not approve it in time." if event.get("by") == "expired" else event.get("detail"))}
+                  "result": redact(str(event.get("error") or ""))[:300] or (event.get("note") or ("It is open." if event.get("shown") is True or event["kind"] != "open_app" else "It was started, but I could not see its window.") if done and event.get("status") == "done" else "You did not approve it in time." if event.get("by") == "expired" else event.get("detail"))}
         if event["kind"] == "app_action" and fields["state"] == "done":
             fields.update(result=f"Done in {event.get('app') or 'the app'}.", link=event.get("link"), note=redact(str(event.get("note") or ""))[:300])
         ws = GENERAL if where == "general" else Path(where)
@@ -632,6 +653,20 @@ class Chat:
         path = Path(m["workspace"]) if m else None
         return path if path and path.is_dir() and path.parent == PROJECTS_DIR.resolve() else None
 
+    def _began(self, ws: Path) -> str:
+        """What was said in the general chat when this project was made there, so that a question asked in the project is understood."""
+        with self.lock:
+            rows = self._load(GENERAL)
+        lines: list[str] = []
+        for n, m in enumerate(rows):
+            if m["role"] != "lead" or not m.get("workspace") or Path(m["workspace"]).resolve() != ws.resolve():
+                continue
+            owner = next((x for x in reversed(rows[:n]) if x["role"] == "owner"), None)
+            if owner:
+                lines.append(f"Owner: {owner['text'][:1200]}")
+            lines.append(f"{(m.get('ai') or {}).get('name') or 'Lead'}: {(m['text'] or '(no answer)')[:1200]}{_taken_back(m)}")
+        return "\n".join(lines[-6:])
+
     def _running(self, ws: Path) -> dict[str, Any] | None:
         live = self.runner.mission
         if ws == GENERAL:
@@ -690,8 +725,11 @@ class Chat:
         if bodies:
             parts.append("\n\n".join(bodies))
         last = next((m for m in reversed(talk) if m["role"] == "lead" and m.get("ai") and m["ai"].get("model") != "without an AI"), None)
+        began = self._began(ws) if ws != GENERAL else ""
+        if began:
+            parts.append("THIS PROJECT BEGAN IN THE GENERAL CHAT. What was said there (the files and newer messages win):\n" + began)
         if talk:
-            parts.append("CONVERSATION SO FAR (each answer with the AI that gave it):\n" + "\n".join(f"{'Owner' if m['role'] == 'owner' else (m.get('ai') or {}).get('name') or 'Lead'}: {(m['text'] or '(no words)' if m['role'] == 'owner' else m['text'] or '(no answer)')[:5000 if m is last else 1200]}" + (f"\n(Attached then, not shown again: {', '.join(a['path'] for a in m['attachments'])[:300]})" if m.get("attachments") else "") + "".join(f"\n{o['ai']['name']}: {(o['text'] or '(no answer)')[:1200]}" for o in m.get("others") or []) + (f"\n(You proposed this build, not started: {m['offer']['goal'][:1500]})" if m.get("offer") and not m["offer"].get("started") else "") + (f"\n(You asked to do this in an app, {m['approval']['text']}. The owner's answer and what came of it: {m['approval']['state']}. {m['approval'].get('note') or m['approval'].get('result') or ''} {m['approval'].get('link') or ''})" if (m.get("approval") or {}).get("app") else "") for m in talk))
+            parts.append("CONVERSATION SO FAR (each answer with the AI that gave it):\n" + "\n".join(f"{'Owner' if m['role'] == 'owner' else (m.get('ai') or {}).get('name') or 'Lead'}: {(m['text'] or '(no words)' if m['role'] == 'owner' else m['text'] or '(no answer)')[:5000 if m is last else 1200]}" + (f"\n(Attached then, not shown again: {', '.join(a['path'] for a in m['attachments'])[:300]})" if m.get("attachments") else "") + "".join(f"\n{o['ai']['name']}: {(o['text'] or '(no answer)')[:1200]}" for o in m.get("others") or []) + (f"\n(You proposed this build, not started: {m['offer']['goal'][:1500]})" if m.get("offer") and not m["offer"].get("started") else "") + (f"\n(You asked to do this in an app, {m['approval']['text']}. The owner's answer and what came of it: {m['approval']['state']}. {m['approval'].get('note') or m['approval'].get('result') or ''} {m['approval'].get('link') or ''})" if (m.get("approval") or {}).get("app") else "") + _taken_back(m) for m in talk))
         if last and key and last.get("last_key") and last["last_key"] != key and last["ai"]["name"] != ai_of(key)["name"]:
             parts.append(f"YOU TAKE OVER: {last['ai']['name']} gave the last answer, and you are {ai_of(key)['name']}. Go on where it stopped. \"It\", \"that\" and \"the first one\" mean what was said above. Keep to what was suggested or decided there, and say whose idea it was if that matters. Never present it as your own, and do not greet the owner again or speak about the change.")
         return redact("\n\n".join(parts))
@@ -773,8 +811,11 @@ class Chat:
         first = self._family(row["key"], state)[0]
         return [*first, *(m for m in leads if m["key"] not in {f["key"] for f in first})]
 
-    def _call(self, meta: dict[str, Any], system: str, prompt: str, job: dict[str, Any], *, quick: bool = False, think: bool = True, room: int | None = None, scope: str | None = None, patient: bool = False) -> dict[str, Any]:
-        """One request in its own thread, so that Stop works at once."""
+    def _call(self, meta: dict[str, Any], system: str, prompt: str, job: dict[str, Any], *, quick: bool = False, think: bool = True, room: int | None = None, scope: str | None = None, patient: bool = False, last: bool = True, seen: Any = None) -> dict[str, Any]:
+        """One request in its own thread, so that Stop works at once.
+
+        An AI that stays silent is not cut off: another one is asked too, and whichever answers first counts. `last` says that there is no other one.
+        """
         box: dict[str, Any] = {}
         ended, began, slow = threading.Event(), time.monotonic(), patient or meta["provider"] in (*engine.PLANS, *engine.ON_PC)
         said = attachments.content(prompt, job.get("files") or [])
@@ -792,17 +833,38 @@ class Chat:
 
         thread = threading.Thread(target=contextvars.copy_context().run, args=(work,), daemon=True)
         thread.start()
-        while thread.is_alive():
+        late = job.setdefault("late", {}).setdefault(scope or job.get("id"), [])
+        while True:
             thread.join(0.1)
             if job["cancel"].is_set():
                 ended.set()
+                self._forget(late)
                 raise Stopped()
-            took = time.monotonic() - began
-            if not slow and (took > CALL_SECONDS or took > SILENT_SECONDS * (2 if job.get("files") else 1) and "heard" not in box):
+            first = next((x for x in late if not x["thread"].is_alive() and "resp" in x["box"]), None)
+            if first and (thread.is_alive() or "resp" not in box):
                 ended.set()
-                raise ProviderError("timeout", f"{meta['key']} took too long.", 1800)
+                late.remove(first)
+                box, meta = first["box"], first["meta"]
+                box["resp"].update(answered_by=meta, seen=first["seen"])
+                break
+            late[:] = [x for x in late if x["thread"].is_alive() or "resp" in x["box"]]
+            took = time.monotonic() - began
+            if not thread.is_alive():
+                if "error" not in box or not (last and late) or took > CALL_SECONDS:
+                    break
+                job["cancel"].wait(0.1)
+            elif not slow and took > CALL_SECONDS:
+                ended.set()
+                raise ProviderError("timeout", f"{ai_of(meta['key'])['name']} took too long.", 1800)
+            elif not slow and not last and "heard" not in box and took > SILENT_SECONDS * (2 if job.get("files") else 1):
+                late.append({"thread": thread, "box": box, "meta": meta, "ended": ended, "seen": seen})
+                job["doing"] = f"{ai_of(meta['key'])['name']} has not begun yet. Asking another AI too"
+                raise ProviderError("timeout", f"{ai_of(meta['key'])['name']} took too long.", 1800)
         if "error" in box:
             raise box["error"]
+        self._forget(late)
+        if str(job.get("doing") or "").endswith("Asking another AI too"):
+            job["doing"] = None
         if meta["provider"] in engine.ON_PC and not quick:  # the PC's own model took over from an account that stopped
             box["resp"]["changes"] = engine.changes.answered("local:qwen" if meta["provider"] == "local" else meta["key"], scope=scope or job.get("id"))
         job["last"] = meta
@@ -810,6 +872,13 @@ class Chat:
         for c in box["resp"].get("changes") or []:
             job.setdefault("changes", []).append(c)
         return box["resp"]
+
+    @staticmethod
+    def _forget(late: list[dict[str, Any]]) -> None:
+        """Nobody waits for these any more."""
+        for x in late:
+            x["ended"].set()
+        late.clear()
 
     def _note(self, meta: dict[str, Any], resp: dict[str, Any] | None, error: ProviderError | None) -> None:
         """Remember how the model did, so that the next choice is better."""
@@ -830,19 +899,19 @@ class Chat:
         offer = next((m for m in reversed(before[-6:]) if m.get("offer") and not m["offer"].get("started")), None)
         if offer and before[-1]["id"] == offer["id"] and YES.fullmatch(asked["text"]):
             return {"ai": offer["ai"], "text": "Starting now. I'll write here when it's ready.", "build": self.build(ws, offer["id"])["run_id"]}
-        own = {"name": "SWARM", "model": "without an AI", "place": "pc"}
+        own = {"ai": None, "from": "pc"}  # SWARM's own answer, so it is no AI's
         if not asked["build"] and not asked.get("to") and THIS_PC.fullmatch(asked["text"]):
-            return {"ai": own, "text": self._this_pc()}
+            return {**own, "text": self._this_pc()}
         change = SWITCH.fullmatch(asked["text"]) if not asked["build"] and not job.get("files") else None
         account = bool(change and re.match(r"(?i)\s+(?:account|ai|lead|provider)", change["what"] or ""))  # "change the model" may well be about the project
         if change and (change["to"] or account):
             done = self._switch(ws, change["to"] or "other")
             if done or account:
-                return {"ai": own, **(done or {"text": "I found no other account or AI that can be used now under that name. You can see all of them under AI accounts."})}
+                return {**own, **(done or {"text": "I found no other account or AI that can be used now under that name. You can see all of them under AI accounts."})}
         app = OPEN_APP.fullmatch(asked["text"]) if not asked["build"] and not asked.get("to") else None
         if app and app["app"].strip().lower() in desktop.load_policy()["approved_apps"]:
             action = self._open(ws, {"app": app["app"].strip().lower()})
-            return {"ai": own, "text": f"Allow it and I open {app['app'].strip()}." if action["state"] == "waiting" else "", "approval": action}
+            return {**own, "text": f"Allow it and I open {app['app'].strip()}." if action["state"] == "waiting" else "", "approval": action}
         place = (self._made(ws) or ws) if ws == GENERAL else ws
         files = {p: body for p, body in engine.snapshot_workspace(place).items() if not _secret(p)} if place.is_dir() else {}
         named = asked_for(asked["text"])
@@ -955,7 +1024,8 @@ class Chat:
                     continue
                 try:
                     about = self._about(ws, asked, {} if wanted[i] in engine.ASKED_ONLY else files, room=8000 if meta["provider"] in engine.ON_PC else 30000, shown=[], me=wanted[i])
-                    resp = self._call(meta, CONSULT_SYSTEM % ai_of(meta["key"])["name"], f"{about[-24000:]}\n\nOWNER'S MESSAGE:\n{asked['text']}\n(You are {ai_of(meta['key'])['name']}. Every AI the owner named is asked separately. Give only your own view, in the first person, and do not mention the others.)", job, think=False, scope=f"{job.get('id')}|{i}")
+                    resp = self._call(meta, CONSULT_SYSTEM % ai_of(meta["key"])["name"], f"{about[-24000:]}\n\nOWNER'S MESSAGE:\n{asked['text']}\n(You are {ai_of(meta['key'])['name']}. Every AI the owner named is asked separately. Give only your own view, in the first person, and do not mention the others.)", job, think=False, scope=f"{job.get('id')}|{i}", last=meta is metas[-1])
+                    meta = resp.pop("answered_by", meta)
                     self._note(meta, resp, None)
                     said = redact(_plain(resp["text"])).strip()
                     if said:
@@ -1035,7 +1105,8 @@ class Chat:
                 search = bool(job.get("look_up")) and meta["provider"] == "claude"
                 prompt = f"{about[-30000:] if local else about}{extra}\n\nOWNER'S MESSAGE:\n{asked['text'] or '(No words, only the attached files. Say briefly what they are and ask what to do with them.)'}" + ("\n(It is about the build that is running.)" if asked["build"] else "") + (f"\n(You are {job['ai']['name']}, and the owner wants you to answer this. Do it yourself, in the first person. Do not use \"ask\".)" if named else "") + ("\n(You can search the web for this message. Do it before you give an address or a fact that may have changed, and copy the address exactly. Search only for what the owner asks about, never for contents of their files.)" if search else "\n(You cannot look anything up on the web.)" if job.get("look_up") else "") + feedback
                 try:
-                    resp = self._call(meta, LEAD_SYSTEM, prompt, job, think=not (local and only), room=6000 if local else None)
+                    resp = self._call(meta, LEAD_SYSTEM, prompt, job, think=not (local and only), room=6000 if local else None, last=not queue, seen=seen)
+                    meta, seen = resp.pop("answered_by", meta), resp.pop("seen", seen)
                 except ProviderError as exc:
                     if exc.category == "overloaded" and busy < 2:  # busy for a moment is no reason to change the AI
                         busy += 1
@@ -1171,7 +1242,7 @@ class Chat:
         if do == "open":
             return {"text": text or "I can open that for you.", "approval": self._open(ws, obj)}
         if do == "pc":
-            return {"text": self._this_pc()}
+            return {"text": self._this_pc(), "ai": None, "from": "pc"}
         if do == "tell":
             running = self._running(ws)
             if not running:
@@ -1255,24 +1326,141 @@ class Chat:
         self._change(chat_ws, message_id, undo=False, undone=iso_now())
         return {"restored": done["restored"], "set_aside": done["set_aside"]}
 
+    def redo(self, chat_ws: Path, message_id: str) -> dict[str, Any]:
+        """The owner changed their mind about an undo."""
+        m = self._message(chat_ws, message_id)
+        ws = Path(m["workspace"]) if chat_ws == GENERAL and m.get("workspace") else chat_ws
+        if not m.get("undone") or not m.get("job"):
+            raise ValueError("There is nothing to bring back in that message.")
+        if self._running(ws):
+            raise RuntimeError("A build is working in this project. Wait for it or stop it first.")
+        back = missions.bring_back(m["job"], JOBS_DIR)
+        self._change(chat_ws, message_id, undo=True, undone=None)
+        return {"brought_back": back}
+
     def _run(self, ws: Path, argv: list[str], job: dict[str, Any]) -> str:
         if ws == GENERAL:
             made = self._made(ws)
             if not made:
                 raise ValueError("There is no project in this chat yet, so there is nothing to run.")
             ws = made
+        res = self._command(ws, argv, job)
+        if res is None:
+            return f"\n\nThe owner did not allow {' '.join(argv)} to run."
+        data = res.get("data") or {}
+        said = data.get("output") or res.get("error") or res.get("reason") or "(no output)"
+        return f"\n\nYOU RAN {' '.join(argv)}. Exit code {data.get('exit_code')} ({data.get('status') or res['status']}). Output:\n{redact(said)[-6000:]}\nTell the owner what this means in plain words."
+
+    @staticmethod
+    def _command(ws: Path, argv: list[str], job: dict[str, Any]) -> dict[str, Any] | None:
+        """Runs one allowed command in the project. None when the owner did not allow it."""
         who = {"role": "orchestrator", "run_id": None, "subtask": "chat"}
         if autonomy.mode("testing") == "ask" or job.get("apps"):  # what an app says must not run anything by itself
             job["doing"] = "Waiting for your approval"
             asked = desktop.OPERATOR.request("mission_step", {"step": f"Run {' '.join(argv)}"[:300], "mission": "Project chat"}, requester=who, wait_s=900, cancel=job["cancel"])
             if asked["status"] != "done" and not job["cancel"].is_set():
-                return f"\n\nThe owner did not allow {' '.join(argv)} to run."
+                return None
         res = desktop.OPERATOR.request("run_command", {"argv": argv, "cwd": str(ws), "timeout": 120}, requester=who, cancel=job["cancel"])
         if job["cancel"].is_set():
             raise Stopped()
-        data = res.get("data") or {}
-        said = data.get("output") or res.get("error") or res.get("reason") or "(no output)"
-        return f"\n\nYOU RAN {' '.join(argv)}. Exit code {data.get('exit_code')} ({data.get('status') or res['status']}). Output:\n{redact(said)[-6000:]}\nTell the owner what this means in plain words."
+        return res
+
+    # ---- the tests, on the owner's click
+
+    def _tests(self, chat_ws: Path, m: dict[str, Any], now: dict[str, Any] | None, known: dict[str, list[str] | None]) -> dict[str, Any] | None:
+        if not m.get("undo") or m.get("undone"):
+            return None
+        ws = Path(m["workspace"]) if chat_ws == GENERAL and m.get("workspace") else chat_ws
+        ws = ws if ws.is_absolute() else engine.ROOT / ws
+        if str(ws) not in known:
+            known[str(ws)] = test_command(ws)
+        argv = known[str(ws)]
+        if not argv:
+            return None
+        last = m.get("tests") or {"state": None, "text": None, "at": None}
+        if last["state"] == "running" and (now or {}).get("testing") != m["id"]:
+            last = {"state": None, "text": "SWARM was closed before the tests ended.", "at": last["at"]}
+        return {**last, "command": " ".join(argv)}
+
+    def test(self, chat_ws: Path, message_id: str) -> dict[str, Any]:
+        with self.lock:
+            m = self._message(chat_ws, message_id)
+            ws = Path(m["workspace"]) if chat_ws == GENERAL and m.get("workspace") else chat_ws
+            argv = test_command(ws) if m.get("job") and m.get("files") and m.get("undo") else None
+            if not argv:
+                raise ValueError("There are no tests to run for that answer.")
+            if self._running(ws):
+                raise RuntimeError("A build is working in this project. Wait for it or stop it first.")
+            if str(chat_ws) in self.busy:
+                raise RuntimeError("The lead is still working in this chat. Wait a moment, or stop it.")
+            job = self.busy[str(chat_ws)] = {"id": f"test|{message_id}", "ai": None, "since": iso_now(), "doing": "Running the tests", "asking": None, "cancel": threading.Event(), "files": [], "testing": message_id}
+            self._change(chat_ws, message_id, tests={"state": "running", "text": None, "at": iso_now()})
+        threading.Thread(target=self._test, args=(chat_ws, ws, message_id, argv, job), daemon=True).start()
+        return {"started": True}
+
+    def _test(self, chat_ws: Path, ws: Path, message_id: str, argv: list[str], job: dict[str, Any]) -> None:
+        try:
+            state, text = tests_said(self._command(ws, argv, job))
+        except Stopped:
+            state, text = None, "You stopped it."
+        except Exception as exc:  # the button must never stay busy
+            state, text = None, redact(str(exc))[:300] or type(exc).__name__
+        with self.lock:
+            self._change(chat_ws, message_id, tests={"state": state, "text": text, "at": iso_now()})
+            self.busy.pop(str(chat_ws), None)
+
+    # ---- a fresh start, with the earlier conversation kept
+
+    def _old(self, ws: Path) -> list[dict[str, Any]]:
+        out = []
+        folder = old_dir(_name(ws))
+        for path in folder.glob("*.json") if folder.exists() else []:
+            try:
+                changed = path.stat().st_mtime
+            except OSError:
+                continue
+            known = self.kept.get(str(path))
+            if not known or known[0] != changed:
+                data = read_json(path, {})
+                rows = [m for m in data.get("messages") or [] if isinstance(m, dict)] if isinstance(data, dict) else []
+                first = next((str(m.get("text") or "") for m in rows if m.get("role") == "owner"), "")
+                known = self.kept[str(path)] = (changed, {"id": path.stem, "at": rows[-1].get("at") if rows else None, "messages": len(rows), "first": " ".join(first.split())[:120]})
+            if known[1]["messages"]:
+                out.append(known[1])
+        return sorted(out, key=lambda r: str(r["at"]), reverse=True)
+
+    def _free(self, ws: Path) -> None:
+        if str(ws) in self.busy:
+            raise RuntimeError("The lead is still working in this chat. Wait a moment, or stop it.")
+        if any((m.get("approval") or {}).get("state") == "waiting" for m in self._load(ws)):
+            raise RuntimeError("Something in this chat waits for your yes or no. Answer that first.")
+
+    def _put_aside(self, ws: Path) -> str | None:
+        if not self._load(ws):
+            return None
+        made = new_id()
+        path = old_dir(_name(ws)) / f"{made}.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        replace_with_retry(_file(ws), path)
+        return made
+
+    def clear(self, ws: Path) -> dict[str, Any]:
+        with self.lock:
+            self._free(ws)
+            made = self._put_aside(ws)
+            if not made:
+                raise ValueError("This chat is empty already.")
+            return {"id": made}
+
+    def bring_chat_back(self, ws: Path, old_id: str) -> dict[str, Any]:
+        path = old_dir(_name(ws)) / f"{old_id}.json"
+        if not re.fullmatch(r"\d{8}-\d{6}-[0-9a-f]{6}", old_id) or not path.is_file():
+            raise KeyError("That earlier chat is not there any more.")
+        with self.lock:
+            self._free(ws)
+            made = self._put_aside(ws)
+            replace_with_retry(path, _file(ws))
+            return {"id": made}
 
     def build(self, ws: Path, message_id: str, goal: str | None = None) -> dict[str, Any]:
         """Start the build that the lead proposed in this message, once."""
@@ -1319,6 +1507,61 @@ class Chat:
             self._add(home, "lead", "The build is stopped. What was finished is kept, and you can resume it.", build=r["id"], ai=ai, **where)
         else:
             self._add(home, "lead", "The build could not be finished. What was done is kept, and you can resume it.", build=r["id"], ai=ai, state="failed", error=str(r.get("summary") or "")[:500], **where)
+
+
+def test_command(ws: Path) -> list[str] | None:
+    """How this project's own tests are run, or None when it has none."""
+    try:
+        package = json.loads((ws / "package.json").read_text(encoding="utf-8"))
+        script = package.get("scripts", {}).get("test") if isinstance(package, dict) and isinstance(package.get("scripts", {}), dict) else None
+        if isinstance(script, str) and script.strip() and "no test specified" not in script:
+            return ["npm", "test"]
+    except (OSError, ValueError):
+        pass
+    python: list[Path] = []
+    node = False
+    seen = 0
+    for folder, dirs, names in os.walk(ws):
+        dirs[:] = sorted(d for d in dirs if d not in engine.IGNORE_DIRS and not d.startswith("."))
+        for n in names:
+            seen += 1
+            if re.fullmatch(r"test\w*\.py", n):
+                python.append(Path(folder))
+            node = node or bool(re.search(r"\.test\.[cm]?js$", n) or re.fullmatch(r"test\.[cm]?js", n))
+        if seen > 3000:
+            break
+    if python:
+        if any((ws / n).is_file() for n in ("pytest.ini", "conftest.py")) and importlib.util.find_spec("pytest"):
+            return ["python", "-m", "pytest", "-q"]
+        first = min(python, key=lambda p: (len(p.parts), str(p)))
+        if first == ws or (first / "__init__.py").is_file():
+            return ["python", "-m", "unittest", "discover"]
+        return ["python", "-m", "unittest", "discover", "-s", first.relative_to(ws).as_posix()]
+    return ["node", "--test"] if node else None
+
+
+def tests_said(res: dict[str, Any] | None) -> tuple[str | None, str]:
+    """The end of a test run in one plain sentence."""
+    if res is None:
+        return None, "You did not allow the tests to run."
+    data = res.get("data") or {}
+    if data.get("status") == "timed_out":
+        return "failed", "The tests took longer than 2 minutes, so they were stopped."
+    code, output = data.get("exit_code"), str(data.get("output") or "")
+    if code is None:
+        return None, f"The tests could not start. {redact(str(res.get('error') or res.get('reason') or ''))[:250]}".strip()
+    found = engine._parse_test_counts(output)
+    total, failed = found["total"], found["failed"] or 0
+    if total is None:
+        good, bad = re.search(r"(?m)^\W*pass (\d+)\s*$", output), re.search(r"(?m)^\W*fail (\d+)\s*$", output)
+        if good and bad:
+            failed = int(bad[1])
+            total = int(good[1]) + failed
+    if total == 0 or code == 5 and not total:
+        return None, "No tests were found."
+    if code == 0:
+        return "passed", "The tests passed." if total is None else f"{total} test{'s' * (total != 1)} passed."
+    return "failed", f"{failed} of {total} test{'s' * (total != 1)} failed." if total and failed else "The tests did not pass."
 
 
 def _name(ws: Path) -> str:
@@ -1379,6 +1622,12 @@ def _short(path: str) -> str:
     return p.relative_to(engine.ROOT).as_posix() if p.is_relative_to(engine.ROOT) else str(p)
 
 
+def _taken_back(m: dict[str, Any]) -> str:
+    """The lead has to know that its files are gone, or it speaks about files the owner cannot find."""
+    paths = ", ".join(f["path"] for f in m.get("files") or [])[:300]
+    return f"\n(The owner took these changes back with Undo. They are not in the project now: {paths})" if m.get("undone") and paths else ""
+
+
 def _slug(text: str) -> str:
     name = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")[:40].strip("-")
     return f"{name}-project" if re.fullmatch(r"con|prn|aux|nul|com\d|lpt\d|general", name) else name
@@ -1391,6 +1640,7 @@ def new_folder(name: str) -> Path:
         path = PROJECTS_DIR.resolve() / (name if n == 1 else f"{name}-{n}")
         try:
             path.mkdir()
+            git.begin(path)
             return path
         except FileExistsError:
             continue
@@ -1398,8 +1648,11 @@ def new_folder(name: str) -> Path:
 
 
 def _drop_empty(path: Path) -> None:
-    """Take back a folder that was just made and holds nothing."""
+    """Take back a folder that was just made and holds nothing, except the empty Git history it was given."""
     try:
+        own = path / ".git"
+        if [p.name for p in path.iterdir()] == [".git"] and own.is_dir() and not any(p.is_file() for d in ("objects", "refs") for p in (own / d).rglob("*")):
+            shutil.rmtree(own)
         path.rmdir()
     except OSError:
         pass

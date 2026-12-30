@@ -49,8 +49,14 @@ variable, change it there and restart SWARM, because a running program keeps the
 
 ## A preview is empty or says it failed to fetch
 
-Pages in **Outputs** open without a server. If the app needs one, start it in the
-terminal, then enter its address on **Preview**.
+Pages in **Outputs** open without a server, and **Preview** lists the pages of your
+project. If the app needs a server, start it in the terminal, then enter its address
+on **Preview**. SWARM says when nothing answers there.
+
+## Something else is wrong
+
+Open **Settings**, then **Backup and report**, and press **Show the report**. It holds
+no keys, messages or files. Nothing is sent: copy it and paste it where you ask for help.
 
 ## Muse is offline
 

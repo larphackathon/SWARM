@@ -3,7 +3,7 @@
    The lead answers. A mission begins only when something is to be built, and its technical steps stay under Details.
    An engine without a chat of its own (GET /api/chat) starts a mission for each message, as before. */
 const C = {general: localStorage.getItem('swarm-chat') === 'general', canGeneral: null, ai: localStorage.getItem('swarm-ai') || '', items: [], file: null, shown: '', of: null, was: new Map(), open: localStorage.getItem('swarm-side') === 'open',
-  talk: null, more: false, thinking: null, sent: null, old: false, reading: null};
+  talk: null, tree: [], from: null, kept: null, more: false, thinking: null, sent: null, old: false, reading: null};
 const chatOf = () => (C.general ? '' : S.workspace); // the project this chat belongs to, or none
 const begun = () => new Set((C.talk || []).map(m => m.offer?.started || m.build).filter(Boolean));
 const here = () => { if (!C.general) return S.runs.filter(r => r.workspace === S.workspace); const ids = begun(); return S.runs.filter(r => ids.has(r.id)); };
@@ -13,16 +13,27 @@ const EXAMPLES = () => [...document.querySelectorAll('#goalExamples [data-exampl
 /* What a mission delivered, the page to look at first and its tests last. */
 const RANK = {html: 0, pdf: 1, image: 2, markdown: 3, csv: 4}, testFile = a => /(^|[\\/])(tests?|__tests__)[\\/]|^(test_|conftest\.)|[._-](test|spec)\.\w+$/i.test(a.path || a.name) || /^(test_|conftest\.)/i.test(a.name);
 const made = id => C.items.filter(a => inChat(a.workspace) && (!id || a.history?.some(h => h.run_id === id))).sort((a, b) => testFile(a) - testFile(b) || (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || (b.name === 'index.html') - (a.name === 'index.html') || (b.modified_at || '').localeCompare(a.modified_at || ''));
+/* Everything this chat can show: what missions made, then the other files of the project, or those its messages name. */
+const others = () => (C.general ? (C.talk || []).filter(m => m.workspace && !m.undone).flatMap(m => (m.files || []).map(f => plainFile(m.workspace, f.path))) : C.tree.map(p => plainFile(S.workspace, p)));
+function viewable(id) {
+  const all = made(id);
+  if (!id) for (const f of others()) if (!all.some(a => sameFile(a, f))) all.push(f);
+  return all;
+}
+const fileAt = (of, path) => C.items.find(a => a.workspace === of && a.path === path) || plainFile(of, path);
+const reveal = (of, path = '', text = 'Show in folder') => `<button class="btn secondary sm" data-do="reveal" data-of="${esc(of)}" data-path="${esc(path)}">${icon('projects')}${text}</button>`;
+const fileRow = (of, path, tag = '') => `<li data-k="${esc(path)}"><button class="file-open" data-do="chat-open" data-of="${esc(of)}" data-path="${esc(path)}" aria-label="Open ${esc(path)}">${icon('editor')}<span class="mono">${esc(path)}</span></button>${tag ? `<span class="tag">${tag}</span>` : ''}</li>`;
 
 PAGES.chat = {
   title: () => (C.general ? 'General chat' : base(S.workspace) || 'Welcome to SWARM'),
   note: () => (C.general ? 'Ask anything. No project needed.' : S.workspace ? 'The chat about this project and its files.' : 'An AI that answers you and builds software on this PC.'),
-  actions: () => ((C.general ? made().length || C.open : S.workspace) ? `<button class="btn secondary" data-do="chat-side" aria-pressed="${C.open}" aria-controls="chatSide">${icon('preview')}${C.open ? 'Hide preview' : 'Preview'}</button>` : ''),
+  actions: () => ((C.general ? viewable().length || C.open : S.workspace) ? `<button class="btn secondary" data-do="chat-side" aria-pressed="${C.open}" aria-controls="chatSide">${icon('preview')}${C.open ? 'Hide preview' : 'Preview'}</button>` : '')
+    + (chatItems().length ? `<button class="btn ghost icon" data-do="chat-menu" data-menu="end" aria-haspopup="menu" aria-expanded="false" aria-label="More for this chat">${icon('more')}</button>` : ''),
   open() {
     const run = chatRun();
     if (C.general && run && !begun().has(run.id) && run.workspace === S.workspace) C.general = false; // opened from another page
     if (!S.workspace && S.state && C.canGeneral !== false) C.general = true; // nothing to set up before the first question
-    if (C.of !== chatOf()) { Object.assign(C, {of: chatOf(), file: null, shown: '', talk: null, more: false, thinking: null, sent: null}); C.was.clear(); }
+    if (C.of !== chatOf()) { Object.assign(C, {of: chatOf(), file: null, shown: '', talk: null, tree: [], from: null, more: false, thinking: null, sent: null}); C.was.clear(); }
     const talk = $('chatTalk'), at = S.arg[0] || '';
     if (talk.dataset.at !== at) { talk.dataset.at = at; talk._html = null; talk.textContent = ''; C.file = at && made(at)[0] || C.file; }
     this.draw();
@@ -46,6 +57,7 @@ PAGES.chat = {
   escape() { if (C.open && small.matches) DO['chat-side'](); },
   async files() {
     try { C.items = (await api('/api/artifacts')).artifacts || []; } catch (e) { note('The outputs could not be read: ' + e.message); }
+    if (!C.general && S.workspace) await readProject();
     this.draw();
   },
   draw() {
@@ -57,8 +69,17 @@ PAGES.chat = {
     if (!C.old && !C.talk && !S.arg[0] && (C.general || S.workspace)) paint(talk, skeleton(4)); else paint(talk, S.arg[0] ? threadTalk(run) : mainTalk(runs));
     drawSay(run);
     drawSide(run);
-    if (low) talk.scrollTop = talk.scrollHeight;
+    if (low && !talk.querySelector('.chat-hello')) talk.scrollTop = talk.scrollHeight; // a welcome is read from its top
   }};
+
+/* The files that lie in the project, and the last request in the general chat that made any of them. */
+async function readProject() {
+  const of = S.workspace, flat = nodes => nodes.flatMap(n => (n.kind === 'dir' ? flat(n.children || []) : [n.path]));
+  const [tree, general] = await Promise.all([api('/api/workspace/tree?workspace=' + encodeURIComponent(of)).catch(() => null), C.canGeneral === false ? null : api('/api/chat?workspace=&limit=50').catch(() => null)]);
+  if (C.general || of !== S.workspace) return;
+  if (tree) C.tree = flat(tree.tree || []);
+  C.from = general?.messages?.findLast(m => m.workspace === of) || null;
+}
 
 /* ---------- Which chat ----------
    The chat without a project stands alone. Each project opens like a drawer, with its missions inside. */
@@ -117,11 +138,14 @@ function readTalk() {
   return C.reading ??= api('/api/chat?' + new URLSearchParams({workspace: of, limit: 50})).then(r => {
     if (of !== chatOf()) return;
     AT.limits = r.attach || null; C.using = r.using || null;
+    C.kept = r.old || null; // the conversations that were set aside, when the engine keeps them
     C.canGeneral = 'general' in r; // a project's chat answers false: it is not the general one, but there is one
     const had = C.talk || [], ids = new Set(r.messages.map(m => m.id)), first = r.messages[0]?.at || '';
     const older = had.filter(m => !ids.has(m.id) && m.at < first);
     if (!older.length) C.more = !!r.more;
+    const wrote = C.talk && r.messages.some(m => m.files?.length && !had.some(h => h.id === m.id)); // its page gets a Preview button at once
     C.talk = [...older, ...r.messages];
+    if (wrote) PAGES.chat.files();
     C.thinking = r.thinking || null;
     if (C.sent?.id && (ids.has(C.sent.id) || !r.thinking)) C.sent = null;
   }).catch(e => {
@@ -132,6 +156,16 @@ function readTalk() {
     PAGES.chat.draw();
     if (C.thinking && S.view === 'chat' && !C.soon) C.soon = setTimeout(() => { C.soon = 0; readTalk(); }, 700);
   });
+}
+/* Starting afresh sets the conversation aside. The files stay, and it can come back. */
+function chatItems() {
+  const set = C.general ? [] : projectItems(S.workspace), old = (C.kept || []).slice(0, 6);
+  return [C.kept && C.talk?.length && {label: 'Start this chat afresh', run: clearTalk}, ...(old.length ? ['Earlier conversations', ...old.map(o => ({label: cut(o.first || 'Conversation', 48), sub: `${dayName(o.at)}, ${plural(o.messages, 'message')}`, run: async () => { if (await act(() => post('/api/chat/restore', {workspace: chatOf(), id: o.id}), 'The conversation is back')) freshTalk(); }}))] : []), ...(set.length ? ['Project', ...set] : [])].filter(Boolean);
+}
+DO['chat-menu'] = el => menu(el, chatItems());
+const freshTalk = () => { Object.assign(C, {talk: null, more: false, thinking: null, sent: null, reading: null}); readTalk(); PAGES.chat.files(); };
+async function clearTalk() {
+  if (await ask({title: 'Start this chat afresh?', text: 'The messages leave this chat, and your files stay. You can bring the conversation back from the same menu.', action: 'Start afresh'}) && await act(() => post('/api/chat/clear', {workspace: chatOf()}), 'This chat is empty now')) freshTalk();
 }
 DO['chat-older'] = async () => {
   const of = chatOf(), r = await act(() => api('/api/chat?' + new URLSearchParams({workspace: of, before: C.talk[0].id, limit: 50})));
@@ -171,11 +205,11 @@ const mine = (key, at, text, files) => `<div class="said mine" data-k="${esc(key
 /* The lead speaks with the name and mark of the AI behind it, so a change of lead is seen. */
 const leadName = d => aiName(teamOf(d).find(t => t.seat === 'lead')?.name || '');
 /* Behind a gateway, the model's own provider is said too. */
-const via = ai => (ai?.through ? `<span class="via">${ai.through.provider ? `${esc(ai.through.provider)} ` : ''}through ${esc(ai.through.app)}</span>` : '');
-const byline = (name, at = '', ai = null) => (name ? `<b>${esc(name)}</b>${via(ai)}<span class="seat">Lead</span>${when(at)}` : `<b>Lead</b>${when(at)}`);
+const via = ai => (ai?.through ? ` <span class="via">${ai.through.provider ? `${esc(ai.through.provider)} ` : ''}through ${esc(ai.through.app)}</span>` : '');
+const byline = (name, at = '', ai = null) => (name === 'This PC' ? `<b>This PC</b> ${when(at)}` : name ? `<b>${esc(name)}</b>${via(ai)} <span class="seat">Lead</span> ${when(at)}` : `<b>Lead</b> ${when(at)}`);
 /* What another AI said when the lead asked it, in its own words and under its own name. */
 const other = (o, key, at, by) => { const name = aiName(o.ai?.name) || 'Another AI', text = o.text?.trim(), first = text && brief(text);
-  return `<div class="said lead other" data-k="${esc(key)}">${aiFace(name)}<div><small><b>${esc(name)}</b>${via(o.ai)}<span class="seat">Asked by ${esc(by || 'the lead')}</span>${o.seconds >= 1 ? `<span>${fmtDuration(o.seconds)}</span>` : ''}</small>
+  return `<div class="said lead other" data-k="${esc(key)}">${aiFace(name)}<div><small><b>${esc(name)}</b>${via(o.ai)} <span class="seat">Asked by ${esc(by || 'the lead')}</span>${o.seconds >= 1 ? `<span>${fmtDuration(o.seconds)}</span>` : ''}</small>
     <div class="say">${text ? rich(first) + (first !== text ? `<details><summary>Read all of it</summary>${rich(text)}</details>` : '') : `<p>${esc(o.error || 'It gave no answer.')}</p>`}</div>${o.question ? `<details class="did-files"><summary>What it was asked</summary><p class="pre">${esc(o.question)}</p></details>` : ''}</div></div>`; };
 const lead = (key, at, html, extra = '', by = '', name = '', ai = null) => `<div class="said lead" data-k="${esc(key)}">${aiFace(name, 'lead')}<div><small${by ? ` title="${by}"` : ''}>${byline(name, at, ai)}</small>${html ? `<div class="say">${html}</div>` : ''}${extra}</div></div>`;
 const row = (...buttons) => { const b = buttons.filter(Boolean).join(''); return b ? `<div class="row">${b}</div>` : ''; };
@@ -187,13 +221,15 @@ const answer = (m, own) => switched(m) + (m.others || []).map((o, i) => other(o,
 function reply(m, own = true) { // own: this message is the one that shows its mission
   const by = [m.ai?.name && esc(m.ai.name) + (m.ai.place === 'pc' ? ' on this PC' : ''), m.seconds >= 1 && fmtDuration(m.seconds)].filter(Boolean).join(', ');
   if (m.state === 'failed' && !m.build) return lead(m.id, m.at, `<p>${esc(m.error || 'No AI could answer.')}</p>`, row(`<button class="btn secondary sm" data-do="chat-again" data-id="${esc(m.id)}">Try again</button>`, C.ai && picked() && '<button class="btn ghost sm" data-do="chat-auto">Let SWARM choose</button>', '<a class="btn ghost sm" href="#overview">See your AIs</a>'), by, aiName(m.ai?.name));
-  const id = m.offer?.started || m.build, of = S.runs.find(r => r.id === id), last = of && closing(of), ends = last?.id === m.id ? [...result(of, known(of))[1], ['failed', 'blocked'].includes(of.status) && `<a class="btn ghost sm" href="#chat/${esc(of.id)}">See why</a>`].filter(Boolean) : [], run = own && !last && of;
-  const page = m.files?.length && C.items.filter(a => a.workspace === (m.workspace || S.workspace) && m.files.some(f => f.path === a.path)).sort((a, b) => testFile(a) - testFile(b) || (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9))[0];
-  const files = m.files?.length && !(m.files.length === 1 && page) ? `<details class="did-files"><summary>${plural(m.files.length, 'file')} changed</summary><ul>${m.files.map(f => `<li><span class="mono">${esc(f.path)}</span>${f.change === 'new' ? ' <span class="muted">New</span>' : ''}</li>`).join('')}</ul></details>` : '';
+  const id = m.offer?.started || m.build, of = S.runs.find(r => r.id === id), last = of && closing(of), ends = last?.id === m.id ? [...result(of, known(of))[1], ['failed', 'blocked'].includes(of.status) && `<a class="btn ghost sm" href="#mission/${esc(of.id)}">${of.status === 'blocked' ? 'Why is this blocked?' : 'See why'}</a>`].filter(Boolean) : [], run = own && !last && of;
+  const page = m.files?.length && !m.undone && C.items.filter(a => a.workspace === (m.workspace || S.workspace) && m.files.some(f => f.path === a.path)).sort((a, b) => testFile(a) - testFile(b) || (RANK[a.kind] ?? 9) - (RANK[b.kind] ?? 9) || (b.name === 'index.html') - (a.name === 'index.html'))[0];
+  const at = m.workspace || S.workspace, list = m.files?.length && !(m.files.length === 1 && page && !m.undone) ? `<ul class="file-list">${m.files.map(f => (m.undone ? `<li><span class="mono">${esc(f.path)}</span></li>` : fileRow(at, f.path, f.change === 'new' ? 'New' : ''))).join('')}</ul>` : '';
+  const files = !list ? '' : m.undone ? `<div class="did-files"><div class="undone"><span class="st warn"></span>You undid this${m.undone === true ? '' : ` ${ago(m.undone)}`}. ${m.files.every(f => f.change === 'new') ? `${m.files.length === 1 ? 'The file is' : 'These files are'} no longer in the project.` : 'The files are as they were before.'}</div>${list}</div>` : m.files.length > 4 ? `<details class="did-files"><summary>${plural(m.files.length, 'file')} changed</summary>${list}</details>` : `<div class="did-files">${list}</div>`;
+  const T = m.undone ? null : m.tests, tests = !T?.state && !T?.text ? '' : `<div class="did-files tests">${!T.state ? `<span class="muted">${esc(T.text)}</span>` : status(T.state, {running: 'Running the tests', passed: 'The tests passed', failed: 'The tests did not pass'}[T.state] || say(T.state), {running: 'run', passed: 'ok', failed: 'err'}[T.state] || '')}${T.state && T.text ? `<details><summary>What the tests said</summary><pre class="log" tabindex="0">${esc(T.text)}</pre></details>` : ''}</div>`;
   const act = m.approval && !['waiting'].includes(m.approval.state) ? `<div class="did-files">${status(m.approval.state, {approved: 'You allowed it', refused: 'You refused it', done: 'Done', failed: 'It did not work', expired: 'It expired'}[m.approval.state] || say(m.approval.state), {done: 'ok', approved: 'run', failed: 'err', refused: 'warn', expired: 'warn'}[m.approval.state] || '')} <span>${esc(m.approval.text || '')}</span>${m.approval.result ? `<p class="pre">${esc(m.approval.result)}</p>` : ''}${/^https:\/\//.test(m.approval.link || '') ? `<a href="${esc(m.approval.link)}" target="_blank" rel="noopener noreferrer">Open it in ${esc(m.approval.app || 'the app')}</a>` : ''}</div>` : '';
-  return lead(m.id, m.at, rich(m.text || '', m.unsure_links), act + files + (m.apps?.length && !m.approval ? `<p class="fine">Looked in ${m.apps.map(esc).join(', ')}</p>` : '') + row(m.connect && `<a class="btn sm" href="#apps">Connect ${esc(m.connect.name)}</a>`, ...ends, page && !ends.some(b => b.includes('chat-show')) && `<button class="btn sm" data-do="chat-open" data-path="${esc(page.path)}" data-of="${esc(page.workspace)}">${icon('preview')}Preview ${esc(page.name)}</button>`, m.undo && `<button class="btn ghost sm" data-do="chat-undo" data-id="${esc(m.id)}">Undo</button>`,
+  return lead(m.id, m.at, rich(m.text || '', m.unsure_links), act + files + tests + (m.apps?.length && !m.approval ? `<p class="fine">Looked in ${m.apps.map(esc).join(', ')}</p>` : '') + row(m.connect && `<a class="btn sm" href="#apps">Connect ${esc(m.connect.name)}</a>`, ...ends, page && !ends.some(b => b.includes('chat-show')) && `<button class="btn sm" data-do="chat-open" data-path="${esc(page.path)}" data-of="${esc(page.workspace)}">${icon('preview')}Preview ${esc(page.name)}</button>`, m.files?.length && !m.undone && reveal(at, m.files.length === 1 || !page ? m.files[0].path : page.path), T && T.state !== 'running' && `<button class="btn secondary sm" data-do="chat-test" data-id="${esc(m.id)}" title="${esc(T.command || '')}">${T.state ? 'Run the tests again' : 'Run the tests'}</button>`, m.undo && `<button class="btn ghost sm" data-do="chat-undo" data-id="${esc(m.id)}">Undo</button>`, m.undone && m.redo && `<button class="btn secondary sm" data-do="chat-redo" data-id="${esc(m.id)}">Bring it back</button>`,
     C.general && m.workspace && `<button class="btn ghost sm" data-do="chat-project" data-path="${esc(m.workspace)}">Open project ${esc(base(m.workspace))}</button>`,
-    m.offer && !id && `<button class="btn sm" data-do="chat-build" data-id="${esc(m.id)}">Build it</button><button class="btn ghost sm" data-do="chat-more" data-goal="${esc(m.offer.goal)}">Change it first</button>`) + (run ? work(run) : ''), by, aiName(m.ai?.name), m.ai);
+    m.offer && !id && `<button class="btn sm" data-do="chat-build" data-id="${esc(m.id)}">Build it</button><button class="btn ghost sm" data-do="chat-more" data-goal="${esc(m.offer.goal)}">Change it first</button>`) + (run ? work(run) : ''), m.from === 'pc' ? '' : by, m.from === 'pc' ? 'This PC' : aiName(m.ai?.name), m.ai);
 }
 
 /* ---------- A mission in plain words ----------
@@ -217,6 +253,8 @@ const people = d => { const t = teamOf(d).filter(a => a.seat !== 'lead'); // the
 const busyLine = text => `<div class="thinking"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span>${esc(text)}</span></div>`;
 /* The first words of a long answer. All of it is one press away. */
 const brief = text => { const first = text.trim().split(/\n\s*\n/)[0]; if (first.length <= 260) return first; const at = first.slice(0, 260), end = at.lastIndexOf('. '); return end > 60 ? at.slice(0, end + 1) : at.replace(/\s+\S*$/, '') + '\u2026'; };
+/* A result that nobody else looked at has to say so. */
+const notReviewed = d => (['skipped', 'same_ai'].includes(d?.review?.state) ? `\n\n${d.review.why || (d.review.state === 'skipped' ? 'No other AI reviewed this result.' : 'The AI that made this also reviewed it. No other AI did.')}` : '');
 const ENDED = {cancelled: 'You stopped it.', interrupted: 'It was interrupted, because SWARM closed.', failed: 'It did not work out.', blocked: 'It is stuck.'};
 const show = r => { const f = made(r.id)[0]; return f ? `<button class="btn sm" data-do="chat-show" data-id="${esc(r.id)}">${icon('preview')}Preview ${esc(f.name)}</button>` : ''; };
 /* How it ended, or how far it is, with what can be done next. */
@@ -225,15 +263,16 @@ function result(r, d, all = false) { // all: with the engine's own reason, for t
   if (never(r)) return ['You removed it before it began.', []];
   if (r.status === 'running') return [d?.paused ? 'Paused. Nothing new starts until you continue.' : '', []];
   const n = d?.files_written?.length, kept = n ? ` ${plural(n, 'file')} ${n === 1 ? 'is' : 'are'} kept.` : '', again = r.resumable !== false ? `<button class="btn secondary sm" data-do="chat-resume" data-id="${esc(r.id)}">Continue it</button>` : '';
-  if (r.status === 'succeeded') return [d?.summary || 'Done.', [show(r)]];
-  return [`${ENDED[r.status] || say(r.status)}${kept}${all && ['failed', 'blocked'].includes(r.status) && d?.summary ? '\n\n' + d.summary : ''}`, [again, show(r)]];
+  if (r.status === 'succeeded') return [(d?.summary || 'Done.') + notReviewed(d), [show(r)]];
+  const stop = r.status === 'blocked' && d?.blocked?.why;
+  return [`${stop ? `${ENDED.blocked} ${stop}` : ENDED[r.status] || say(r.status)}${kept}${all && !stop && ['failed', 'blocked'].includes(r.status) && d?.summary ? '\n\n' + d.summary : ''}`, [again, show(r)]];
 }
 /* The mission inside the main conversation: only what it is doing, or what came out. */
 function work(r) {
   const d = known(r), open = name => `<a class="btn ghost sm" href="#${r.kind === 'quick' ? 'mission' : 'chat'}/${esc(r.id)}">${name}</a>`;
   if (r.status === 'running' && !d?.paused) return `<div class="say">${busyLine(d ? nowOf(d) : 'Starting')}</div>${d ? people(d) : ''}${row(open('Follow it'))}`;
   const [text, buttons] = result(r, d), long = r.status === 'succeeded' && brief(text) !== text.trim();
-  return `<div class="say">${rich(r.status === 'succeeded' ? brief(text) : text)}</div>${row(...buttons, long && open('Read all'), ['failed', 'blocked'].includes(r.status) && open('See why'))}`;
+  return `<div class="say">${rich(r.status === 'succeeded' ? brief(text) : text)}</div>${row(...buttons, long && open('Read all'), ['failed', 'blocked'].includes(r.status) && `<a class="btn ghost sm" href="#mission/${esc(r.id)}">${r.status === 'blocked' ? 'Why is this blocked?' : 'See why'}</a>`)}`;
 }
 const needs = () => { const own = S.live && here().some(r => r.id === S.live.id), wait = S.approvals ? O.data?.pending || [] : [], out = [wait.length ? wait.map(approvalCard).join('') : S.approvals ? approvalCall(S.approvals) : '', ...(own ? missionAlerts(S.live, true) : [])].join(''); return out ? `<div class="stack" data-k="needs">${out}</div>` : ''; };
 function mainTalk(runs) {
@@ -250,8 +289,8 @@ const noAI = () => AI.list && !canAsk() ? `<div class="stack" data-k="noai"><div
 const canAsk = () => hasAI() || AI.list?.some(a => a.id !== 'local:claude' && ['resting', 'problem', 'offline'].includes(a.state)); // one that rests still leaves the box, with the reason below it
 /* What was just sent, and that the lead is at it. */
 function pending() {
-  const t = C.thinking || C.sent && {}, ask = t?.asking, name = aiName(t?.ai?.name || picked()?.name || AI.list?.find(a => a.seat === 'lead' && ['ready', 'working'].includes(a.state))?.name);
-  return `${C.sent ? mine('sent', '', C.sent.text, C.sent.files) : ''}${t ? `<div class="said lead" data-k="thinking" role="status">${aiFace(name, 'lead')}<div><small>${byline(name)}</small><div class="say">${busyLine(ask ? `Asking ${aiName(ask.name)}` : t.doing || 'Thinking')}</div></div></div>` : ''}`;
+  const t = C.thinking || C.sent && {}, ask = t?.asking, name = t?.doing === 'Running the tests' ? 'This PC' : aiName(t?.ai?.name || picked()?.name || AI.list?.find(a => a.seat === 'lead' && ['ready', 'working'].includes(a.state))?.name);
+  return `${C.sent ? mine('sent', '', C.sent.text, C.sent.files) : ''}${t ? `<div class="said lead" data-k="thinking" role="status">${aiFace(name, 'lead')}<div><small>${byline(name)}</small><div class="say">${busyLine(ask ? `Asking ${aiName(ask.name)}` : t.doing || 'Thinking')}</div>${!canAsk() && C.thinking ? row('<button class="btn secondary sm" data-do="chat-stop">Stop</button>') : ''}</div></div>` : ''}`;
 }
 function threadTalk(r, saying = true) {
   if (!r) return empty('This mission is not in the latest list', 'Its record is still on this PC.', '<a class="btn secondary sm" href="#chat">Back to the chat</a>');
@@ -269,8 +308,11 @@ function welcome() {
   if (settingUp()) return setupView();
   if (!hasAI() || !S.workspace && !C.general) return `<div class="chat-hello"><h2>${C.general ? 'Connect an AI to begin' : 'Set up in two steps'}</h2><p>After this, you only write what you want.</p><ol class="setup">
     ${[[...accountStep('OpenRouter, Google Gemini and Groq have free plans. SWARM needs at least one AI.'), '<button class="btn sm" data-do="add-account">Connect an account</button>'], ...(C.general ? [] : [[!!S.workspace, 'Create a project', 'A folder on this PC for the files.', '<button class="btn sm" data-do="new-project">New project</button>']])].map(([ok, name, text, button]) => `<li class="${ok ? 'ok' : ''}">${ok ? icon('check') : '<i></i>'}<div><strong>${name}</strong><p>${text}</p></div>${ok ? '<span class="muted">Done</span>' : button}</li>`).join('')}</ol></div>`;
+  if (!C.general && C.tree.length) return `<div class="chat-hello has-files"><h2>What is in this project</h2>${C.from ? `<p>This came from your <button class="link" data-do="chat-general">General chat</button>. Ask here to change it.</p>` : '<p>Open a file to read it, or ask for a change below.</p>'}
+    <ul class="file-list">${C.tree.slice(0, 6).map(p => fileRow(S.workspace, p)).join('')}</ul>
+    <div class="row">${reveal(S.workspace, '', 'Open folder')}<a class="btn ghost sm" href="#files">${C.tree.length > 6 ? `All ${C.tree.length} files` : 'Edit files'}</a></div></div>`;
   return `<div class="chat-hello"><h2>What would you like to do?</h2><p>${C.old ? 'Say what you want built. The team works on it, and the result opens beside this chat.' : C.general ? 'Ask a question, or say what you want built. This chat belongs to no project. When something is made here, it gets a project of its own.' : 'Ask a question, or say what you want built. Small things are answered here. For bigger work the lead brings in a builder, and the result opens beside this chat.'}</p>
-    <div class="row">${EXAMPLES().map(([name, text]) => `<button class="btn secondary sm" data-do="chat-example" data-example="${esc(text)}">${esc(name)}</button>`).join('')}</div></div>`;
+    <div class="row">${EXAMPLES().map(([name, text]) => `<button class="btn secondary sm" data-do="chat-example" data-example="${esc(text)}">${esc(name)}</button>`).join('')}</div>${startList()}</div>`;
 }
 
 /* ---------- Saying something ---------- */
@@ -327,8 +369,10 @@ DO['chat-again'] = el => {
   DO['chat-send']();
 };
 DO['chat-build'] = async el => { const r = await act(() => post('/api/chat/build', {workspace: chatOf(), id: el.dataset.id})); if (r) { await refreshState(); await readTalk(); } };
-DO['chat-undo'] = async el => { if (await act(() => post('/api/chat/undo', {workspace: chatOf(), id: el.dataset.id}), 'The files are as they were before')) { readTalk(); PAGES.chat.files(); } };
-DO['chat-open'] = el => showOutput(C.items.find(a => a.workspace === el.dataset.of && a.path === el.dataset.path));
+DO['chat-test'] = async el => { if (await act(() => post('/api/chat/test', {workspace: chatOf(), id: el.dataset.id}))) readTalk(); };
+DO['chat-redo'] = async el => { if (await act(() => post('/api/chat/redo', {workspace: chatOf(), id: el.dataset.id}), 'The change is back')) { readTalk(); PAGES.chat.files(); } };
+DO['chat-undo'] = async el => { if (await act(() => post('/api/chat/undo', {workspace: chatOf(), id: el.dataset.id}), 'Undone. The files are as they were before')) { C.file = null; await Promise.all([readTalk(), PAGES.chat.files()]); if (C.open && !viewable(chatRun()?.id).length) setSide(false); } };
+DO['chat-open'] = el => showOutput(fileAt(el.dataset.of, el.dataset.path));
 $('chatText').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (C.old || !C.thinking && !C.sent) DO['chat-send'](); } });
 $('chatText').addEventListener('input', e => { e.target.style.height = ''; e.target.style.height = Math.min(innerHeight * .36, e.target.scrollHeight + 2) + 'px'; });
 DO['chat-example'] = el => { $('chatText').value = el.dataset.example; $('chatText').dispatchEvent(new Event('input')); $('chatText').focus(); };
@@ -338,22 +382,22 @@ DO['chat-resume'] = el => resume(el.dataset.id);
 
 /* ---------- The preview beside the chat ---------- */
 function drawSide(run) {
-  const el = $('chatSide'), files = made(run?.id);
+  const el = $('chatSide'), files = viewable(run?.id);
   el.hidden = !C.open;
   $('chatWork').classList.toggle('open', C.open);
   if (!C.open) return;
   if (C.file && !files.some(a => sameFile(a, C.file)) || !C.file) C.file = files[0] || null;
-  const f = C.file, now = f ? `${f.workspace}/${f.path}@${f.modified_at}` : 'none';
+  const f = C.file, now = f ? `${f.workspace}/${f.path}@${f.modified_at}` : `none ${run?.status || ''}`;
   paint($('chatFiles'), `${files.length > 1 ? `<select class="field grow" data-do="chat-file" aria-label="File to preview">${files.slice(0, 100).map((a, i) => `<option value="${i}" ${sameFile(a, f) ? 'selected' : ''}>${esc(a.path)}</option>`).join('')}</select>` : `<span class="mono grow">${esc(f?.path || 'Preview')}</span>`}
-    ${f ? `<button class="btn ghost icon sm" data-do="chat-reload" data-tip="Reload" aria-label="Reload the preview">${icon('refresh')}</button><button class="btn secondary sm" data-do="chat-large">Open large</button>` : ''}<button class="btn ghost icon sm" data-do="chat-side" aria-label="Close the preview"><svg><use href="#i-close"/></svg></button>`);
+    ${f ? `<button class="btn ghost icon sm" data-do="chat-reload" data-tip="Reload" aria-label="Reload the preview">${icon('refresh')}</button><button class="btn ghost icon sm" data-do="reveal" data-of="${esc(f.workspace)}" data-path="${esc(f.path)}" data-tip="Show in folder" aria-label="Show in the Windows folder">${icon('projects')}</button><button class="btn secondary sm" data-do="chat-large">Open large</button>` : ''}<button class="btn ghost icon sm" data-do="chat-side" aria-label="Close the preview"><svg><use href="#i-close"/></svg></button>`);
   if (C.shown === now) return;
   C.shown = now;
-  if (f) fillFile(f, $('chatBody'), () => C.shown === now); else $('chatBody').innerHTML = empty('Nothing to preview yet', run?.status === 'running' ? 'The team is still working. What it makes opens here.' : 'When a mission finishes, the page or file it made opens here.');
+  if (f) fillFile(f, $('chatBody'), () => C.shown === now); else $('chatBody').innerHTML = empty('Nothing to preview yet', run?.status === 'running' ? 'The team is still working. What it makes opens here.' : run ? 'This mission left no files.' : 'What SWARM makes here opens in this place.');
 }
 function setSide(on) { C.open = on; localStorage.setItem('swarm-side', on ? 'open' : 'shut'); C.shown = on ? '' : 'shut'; if (!on) $('chatBody').textContent = ''; PAGES.chat.draw(); }
 const showOutput = f => { C.file = f; setSide(true); };
 DO['chat-side'] = () => setSide(!C.open);
 DO['chat-show'] = el => showOutput(made(el.dataset.id)[0]);
-DO['chat-file'] = el => { C.file = made(chatRun()?.id)[+el.value]; PAGES.chat.draw(); };
+DO['chat-file'] = el => { C.file = viewable(chatRun()?.id)[+el.value]; PAGES.chat.draw(); };
 DO['chat-reload'] = () => { C.shown = ''; PAGES.chat.files(); };
-DO['chat-large'] = () => { const f = C.file; go('outputs'); openArtifact(f); };
+DO['chat-large'] = () => { const f = C.file; if (f.plain) return switchWorkspace(f.workspace).then(ok => ok && openFile(f.path)); go('outputs'); openArtifact(f); };

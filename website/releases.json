@@ -1,7 +1,34 @@
 {
   "about": "The versions of SWARM for Windows, newest first. SWARM's own update check can read this file. See https://swarm-workforce.vercel.app/releases.html",
-  "latest": "2.1.2",
+  "latest": "2.2.0",
   "releases": [
+    {
+      "version": "2.2.0",
+      "date": "2026-12-30",
+      "title": "Open your files, run the tests, back up your work",
+      "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.2.0.zip",
+      "sha256": "6eef3d9e0dabf6f232baf06a5713dc9b61dcf89c44cdd44ff601bf15a25d1b7b",
+      "size": 1757464,
+      "changes": [
+        "Files that SWARM made open from the chat, and Show in folder selects them in Windows.",
+        "Run the tests of your project from the chat, and see what they said.",
+        "Start a chat afresh and bring an earlier one back. Rename or remove a project. Nothing is deleted.",
+        "Undo says that an answer was undone, and Bring it back restores its files.",
+        "Backup and report in Settings: save projects, chats, missions and memory in one ZIP without your keys, and copy a short report when something is wrong.",
+        "A blocked mission says why and what you can do. A result says when no other AI reviewed it.",
+        "Every AI account shows whether it can cost money.",
+        "Preview opens the pages of your project, and says when nothing answers at an address.",
+        "First steps in the chat for a new copy, which you can hide.",
+        "The website shows all its pages and the download on a phone."
+      ],
+      "known": [
+        "GitHub Copilot gave one real answer on Windows. Messages from the chat page and the limit of its plan were tried with a stand-in only.",
+        "GitHub is tested with a real account. Notion, Linear, Todoist, Supabase, Sentry and Hugging Face are tested with stand-ins only.",
+        "Letting an AI use apps on your PC is not ready.",
+        "Groq, NVIDIA, Cloudflare, Z.ai, Codex and keys that bill each use were tested with stand-ins only.",
+        "Windows may warn about the download, because it is new and not signed."
+      ]
+    },
     {
       "version": "2.1.2",
       "date": "2026-12-29",

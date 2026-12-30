@@ -17,7 +17,8 @@ SWARM opens on the **Chat** of your project.
 
 1. Open the project menu at the bottom of the sidebar and choose **New project**, or pick one.
 2. Write in the chat and press **Enter**. One AI, the lead, answers. It does small jobs
-   itself, shows the files it changed, and **Undo** puts them back.
+   itself, shows the files it changed, and **Undo** puts them back. Click a file to read it, or press
+   **Show in folder** to find it in Windows. After Undo, **Bring it back** restores the change.
 3. For bigger work the lead offers to build it. Press **Build it** to start a mission. The
    lead brings in a builder, and one specialist when needed. If a mission is already
    running, the new one waits for its turn.
@@ -25,6 +26,10 @@ SWARM opens on the **Chat** of your project.
    beside the main one, where you can tell it something, pause it or stop it.
 5. When a mission finishes, the page or file it made opens beside the chat. The
    **Preview** button at the top opens and closes it.
+
+When an answer comes with tests, **Run the tests** runs them. The menu at the top right
+of a chat starts it afresh and brings earlier conversations back. It also renames or
+removes a project. Nothing is deleted: removed projects wait under **Projects**.
 
 **Technical details** in a mission's chat has every step, and a link to the rest. **Work** draws the team as a map,
 **Checks** shows the proof, **Changes** shows every edited line, and **Undo file changes**
@@ -35,11 +40,18 @@ and what needs you. **Missions** lists
 all of them, and **Activity** every event.
 
 A mission is **Done** only when the checks SWARM ran itself passed. If it
-is **Blocked**, the reason is shown and **Resume** continues from there.
+is **Blocked**, **Why is this blocked?** shows the reason and what you can do, and
+**Resume** continues from there. The result also says when no other AI reviewed it.
 **Quick task** uses one coder and suits small jobs.
 
 **Save its notes** in the mission's menu downloads the goal, decisions, tests and file list, so any person or
 model can continue the work.
+
+## Backup
+
+**Settings**, **Backup and report** makes one ZIP with your projects, chats, missions and
+memory. Keys and accounts are left out. To move to another PC, copy the ZIP to the same
+folder there and press **Restore**. It only adds, and never replaces what is there.
 
 ## Models and accounts
 

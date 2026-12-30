@@ -249,7 +249,7 @@ class Launch:
         now = self.setting()
         s = runtime.state(now["model"])
         why = None if s["state"] in ("ready", "busy", "starting") else self.waiting or (s["error"] if s["state"] == "failed" else s["why_not"])
-        return {**now, "choices": [{"id": rid, "name": runtime._of(rid)["name"]} for rid in runtime.files()], "state": s["state"], "why": why}
+        return {**now, "choices": [{"id": rid, "name": runtime._of(rid)["name"]} for rid in runtime.files()], "found": runtime.found(), "state": s["state"], "why": why}
 
     def save(self, change: Any) -> None:
         if not isinstance(change, dict) or not isinstance(change.get("on", False), bool) or change.get("model") not in (None, *runtime.files()):

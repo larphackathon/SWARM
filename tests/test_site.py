@@ -103,7 +103,7 @@ class SiteTests(unittest.TestCase):
         sample = (WEB / "app" / "sample.json").read_text(encoding="utf-8")
         for private in ("Users\\\\" + "hp", "/" + "home/", "/" + "tmp/", "@gmail", "sk-or-", "AIza", "gsk_", "ticket"):
             self.assertNotIn(private, sample)
-        self.assertIn("Preview with sample data", site.preview())
+        self.assertIn("Sample data, not live.", site.preview())
         self.assertNotIn("/static/", site.preview())
 
     def test_markdown_is_escaped(self):

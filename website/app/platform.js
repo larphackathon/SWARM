@@ -260,7 +260,9 @@ const providersNow = () => { const own = Object.entries(AC.providers || {}).filt
 const GATE = 'freellmapi', GATE_APP = 'https://github.com/tashfeenahmed/freellmapi'; // someone else's open source app, the recommended free way in
 const providerInfo = p => AC.providers?.[p]?.connectable !== undefined ? AC.providers[p] : PROVIDERS[p] || {};
 /* Free, part of a plan you pay for, or paid for each use. Only the last can cost more by itself. */
-const COST = {free: 'Free', plan: 'Your plan', paid: 'Pay per use'};
+const COST = {free: 'Free', plan: 'Your plan', paid: 'Costs money'};
+/* On each card: whether using this account can cost money. */
+const moneyOf = a => (a.cost === 'paid' ? ['paid', 'Costs money', a.auto_paid ? 'SWARM may spend here by itself' : 'Only when you pick it'] : a.cost === 'plan' || a.provider === 'claude' ? ['plan', 'Your plan', 'No extra keys or purchases by SWARM'] : needsFree(a) ? ['plan', 'Not confirmed', 'SWARM uses it after you confirm the free plan'] : ['free', 'Free', 'SWARM asks free models only']);
 const costOf = p => p.cost || 'free';
 const shortBrand = p => ({gemini: 'Gemini', cloudflare: 'Cloudflare', zai: 'Z.ai', nvidia: 'NVIDIA'}[p] || BRAND[p] || AC.providers?.[p]?.label || p);
 async function readAccounts() { const [r] = await Promise.all([api('/api/accounts'), readLocal(), readSetup(true)]); readPrograms().then(() => { if (S.view === 'accounts' && AC.list) PAGES.accounts.draw(); }); AC.list = r.accounts || []; AC.providers = r.providers || null; }
@@ -295,10 +297,10 @@ const groupsOf = list => [...new Set(list.map(a => a.provider))].map(p => {
   return {p, all, same, now, next: more2(p) === 'by_hand' ? null : able.find(a => a !== now)};
 }).sort((a, b) => (b.all.length > 1) - (a.all.length > 1));
 function accountGroup(g) {
-  const x = providerInfo(g.p), brand = shortBrand(g.p), n = g.all.length, login = oneSignIn(g.p), kind = more2(g.p), why = AC.providers?.[g.p]?.rules, cost = g.all.find(a => a.cost)?.cost || (g.p === 'claude' ? 'plan' : costOf(x)), rule = /^https:\/\//.test(why?.url || '') ? ` <a href="${esc(why.url)}" target="_blank" rel="noopener noreferrer">Its rules</a>` : '';
+  const x = providerInfo(g.p), brand = shortBrand(g.p), n = g.all.length, login = oneSignIn(g.p), kind = more2(g.p), why = AC.providers?.[g.p]?.rules, rule = /^https:\/\//.test(why?.url || '') ? ` <a href="${esc(why.url)}" target="_blank" rel="noopener noreferrer">Its rules</a>` : '';
   const line = g.p === 'freellmapi' ? 'Joins many providers through one gateway on this PC. Add one account of each provider there.' : ['antigravity', 'copilot'].includes(g.p) ? 'Answers only when you pick it or ask it by name.' : kind === 'by_hand' ? 'You can add several and change by hand. SWARM does not change between them at a limit.' : login ? 'Uses the one sign-in on this PC.' : kind === 'one_only' ? 'One account only. A second key of the same account is a backup for a refused key.' : kind === 'backup_only' ? 'A second account is only a backup for a refused key, not more use.' : '';
   const add = kind === 'by_hand' ? ['claude-add', 'Add another account'] : login ? null : ['add-account', kind === 'one_only' || g.p === GATE ? 'Add a backup key' : 'Add another account'];
-  return `<section class="acc-group ${n > 2 ? 'many many3' : n > 1 ? 'many' : ''}" data-k="g-${esc(g.p)}"><header><h2>${esc(login && g.p === 'claude' ? 'Claude' : brand)}</h2><span class="tag ${costOf({cost})}">${COST[costOf({cost})]}</span>${add ? `<button class="btn secondary sm" data-do="${add[0]}" data-provider="${esc(g.p)}" aria-label="${add[1]} at ${esc(brand)}">${icon('plus')}${add[1]}</button>` : ''}</header><p>${line}${why?.text ? ` ${esc(why.text)}` : ''}${rule}</p>
+  return `<section class="acc-group ${n > 2 ? 'many many3' : n > 1 ? 'many' : ''}" data-k="g-${esc(g.p)}"><header><h2>${esc(login && g.p === 'claude' ? 'Claude' : brand)}</h2>${add ? `<button class="btn secondary sm" data-do="${add[0]}" data-provider="${esc(g.p)}" aria-label="${add[1]} at ${esc(brand)}">${icon('plus')}${add[1]}</button>` : ''}</header><p>${line}${why?.text ? ` ${esc(why.text)}` : ''}${rule}</p>
     <div class="acc-grid">${g.all.map(a => accountCard(a, g)).join('')}</div></section>`;
 }
 /* What the gateway can use now. Its counts are of models. */
@@ -315,11 +317,11 @@ function accountCard(a, g) {
   const facts = [a.requests_today && `${a.requests_today} today`, a.failures && `${a.failures} failed`, a.last_ok ? `last answer ${ago(a.last_ok)}` : 'no answer yet'].filter(Boolean).join(', ');
   return `<article class="panel acc" data-k="${esc(a.id)}"><header><span class="marked">${aiFace(claude ? 'Claude' : brand)}<span class="st ${kind}"></span></span><div><h2>${esc(a.name)}</h2><small>${esc(claude ? 'On this PC' : shortBrand(a.provider))}</small></div>${turn ? `<span class="tag ${a === g.now ? 'now' : ''}" ${turn === 'Same limit' ? 'title="It shares its limit with the account that rests now"' : ''}>${turn}</span>` : ''}
       ${a.removable || a.base_url && !claude ? `<button class="btn ghost icon sm" data-do="account-menu" data-menu="end" ${id} aria-haspopup="menu" aria-expanded="false" aria-label="Actions for ${esc(a.name)}">${icon('more')}</button>` : ''}</header>
-    <div class="acc-state">${status(a.status, word, kind)}${a.last_error && kind !== 'ok' ? `<p class="${claude ? '' : 'bad'}">${esc(a.last_error)}</p>` : ''}${behindPart(a.behind)}</div>
+    <p class="money"><span class="tag ${moneyOf(a)[0]}">${moneyOf(a)[1]}</span> ${moneyOf(a)[2]}</p><div class="acc-state">${status(a.status, word, kind)}${a.last_error && kind !== 'ok' ? `<p class="${claude ? '' : 'bad'}">${esc(a.last_error)}</p>` : ''}${behindPart(a.behind)}</div>
     <div class="acc-use">${(a.limits || []).length || a.credit ? allowance(a) : `<span class="limit"><b>Use</b><i class="use none"></i><span>${claude ? 'Known after its next answer' : 'Limit not reported'}</span></span>`}
       ${models.length ? `<details class="acc-models"><summary>${models.filter(m => m.state === 'ready').length} of ${models.length} models can work</summary><ul>${models.map(m => `<li data-k="${esc(m.id)}" title="${esc([m.id, m.why].filter(Boolean).join('. '))}"><span class="st ${AI_SAY[m.state]?.[1] || ''}"><span class="sr">${esc(AI_SAY[m.state]?.[0] || say(m.state))}</span></span><span>${esc(m.name || nameOf(m.id))}</span><small>${m.today?.requests ? `${m.today.requests} today` : ''}</small></li>`).join('')}</ul></details>` : ''}</div>
     ${a.cost === 'paid' ? `<label class="setting"><span><b>Use it automatically</b><p>${a.auto_paid ? 'SWARM may spend money here by itself.' : 'Off. SWARM uses it only when you pick it.'}</p></span><input class="switch" type="checkbox" role="switch" data-do="account-paid" ${id} ${a.auto_paid ? 'checked' : ''}></label>${a.paid_a_day ? `<label class="setting"><span><b>Most requests a day</b><p>SWARM stops here, also when you pick it.</p></span><input class="field num" type="number" min="1" max="5000" step="1" inputmode="numeric" data-do="account-ceiling" ${id} value="${esc(a.paid_a_day)}"></label>` : ''}` : ''}
-    <footer><small>${facts}<br>${claude ? 'Your own sign-in, your own plan' : `${a.cost === 'paid' ? 'You pay for each use' : a.cost === 'plan' ? 'Your own plan' : known3.includes(a.provider) ? 'Free models only' : a.free_plan ? 'Free plan, confirmed by you' : needsFree(a) ? 'Free plan not confirmed' : 'Free models only'}, ${/^no key/.test(a.masked_key) ? esc(a.masked_key) : `key <span class="mono">${esc(a.masked_key || 'missing')}</span>`}`}${a.auth_expires_at ? `<br>Key ends ${esc(new Date(a.auth_expires_at).toLocaleDateString())}` : ''}</small>
+    <footer><small>${facts}<br>${claude ? 'Your own sign-in' : /^no key/.test(a.masked_key) ? esc(a.masked_key.replace(/^n/, 'N')) : `Key <span class="mono">${esc(a.masked_key || 'missing')}</span>`}${a.auth_expires_at ? `<br>Key ends ${esc(new Date(a.auth_expires_at).toLocaleDateString())}` : ''}</small>
       <span class="acc-do">${swap ? `<button class="btn sm" data-do="account-use" ${id} aria-label="Use now: ${esc(a.name)}">Use now</button>` : ''}${needsFree(a) ? `<button class="btn sm" data-do="account-free" ${id}>Confirm free plan</button>` : a.id === 'local:claude' ? '<a class="btn secondary sm" href="#resources">Claude settings</a>' : `<button class="btn secondary sm" data-do="account-test" ${id}>Test</button>`}</span></footer></article>`;
 }
 const account = el => AC.list.find(a => a.id === el.dataset.id);
@@ -482,7 +484,7 @@ DO['art-size'] = el => { $('artViewBody').firstChild.className = 'preview-frame 
 DO['art-back'] = () => { AR.open = null; $('view-outputs').classList.remove('opened'); drawArtifacts(); };
 DO['art-menu'] = el => {
   const a = AR.open, history = a.history || [];
-  menu(el, [{label: 'Reload', run: () => openArtifact(a)}, {label: 'Open in Files', run: async () => { if (await switchWorkspace(a.workspace)) openFile(a.path); }}, ...(history.length ? ['-', 'Changed by', ...history.slice(0, 8).map(h => ({label: h.goal.slice(0, 60), hint: ago(h.at), href: `mission/${h.run_id}/changes`}))] : [])]);
+  menu(el, [{label: 'Reload', run: () => openArtifact(a)}, {label: 'Open in Files', run: async () => { if (await switchWorkspace(a.workspace)) openFile(a.path); }}, {label: 'Show in folder', run: () => showInFolder(a.workspace, a.path)}, ...(history.length ? ['-', 'Changed by', ...history.slice(0, 8).map(h => ({label: h.goal.slice(0, 60), hint: ago(h.at), href: `mission/${h.run_id}/changes`}))] : [])]);
 };
 async function openArtifact(a) {
   AR.open = a;
@@ -494,8 +496,24 @@ async function openArtifact(a) {
   fillFile(a, $('artViewBody'), () => AR.open === a);
 }
 const rawOf = a => `/api/artifacts/raw?workspace=${encodeURIComponent(a.workspace)}&path=${encodeURIComponent(a.path)}&ticket=${a.ticket || ''}`;
+/* A file of a project that is no output of a mission. What a browser cannot show safely is shown as text. */
+const PLAIN = /\.(txt|log|md|markdown|csv|json|py|js|mjs|ts|jsx|tsx|css|html?|cmd|bat|ps1|sh|xml|svg|ya?ml|toml|ini|cfg|sql|java|c|h|cpp|cs|go|rs|rb|php|vue|svelte|lua|r|gitignore)$|(^|\/)[^./]+$/i;
+const plainFile = (workspace, path) => ({workspace, path, name: base(path), project: base(workspace), kind: 'text', plain: true});
+/* The folder opens in Windows with the file selected. Nothing is run: that stays the owner's own double-click. */
+async function showInFolder(workspace, path = '') {
+  const r = await act(() => post('/api/workspace/reveal', {workspace, ...(path ? {path} : {})}));
+  if (r) toast(`Opened in Windows: ${r.folder || base(workspace)}`, 'ok');
+}
+DO.reveal = el => showInFolder(el.dataset.of || S.workspace, el.dataset.path);
 /* Shows one output in a box, unless another one was chosen in the meantime. */
 async function fillFile(a, body, still) {
+  if (a.plain) {
+    if (!PLAIN.test(a.path)) { body.innerHTML = empty('SWARM cannot show this kind of file', 'Open it in its folder with the program you use for it.', `<button class="btn secondary sm" data-do="reveal" data-of="${esc(a.workspace)}" data-path="${esc(a.path)}">${icon('projects')}Show in folder</button>`); return; }
+    body.innerHTML = skeleton();
+    const r = await api(`/api/workspace/file?workspace=${encodeURIComponent(a.workspace)}&path=${encodeURIComponent(a.path)}`).catch(e => ({error: e.message}));
+    if (still()) body.innerHTML = r.error ? empty('This file could not be opened', esc(r.error)) : `<pre class="log tall" tabindex="0">${esc(r.content) || 'This file is empty.'}</pre>`;
+    return;
+  }
   const raw = rawOf(a);
   const page = `/preview/${a.ticket ? `~${a.ticket}/` : ''}${encodeURIComponent(a.workspace)}/${a.path.split('/').map(encodeURIComponent).join('/')}`;
   if (a.kind === 'html' || a.kind === 'pdf') { // a page made by a model runs without access to SWARM
@@ -563,7 +581,7 @@ function launchPart() {
   const [word, kind] = l.state ? RUNS[l.state] || AI_SAY[l.state] || [say(l.state), ''] : ['', ''];
   return `<section class="panel" data-k="launch"><div class="panel-head"><h2>When SWARM opens</h2>${l.on && word ? status(l.state, word, kind) : ''}</div>
       <label class="setting"><span><b>Start my local model</b><p>It runs on this PC, costs nothing and keeps small questions here. It needs free memory, and SWARM opens without it when there is too little.</p></span><input class="switch" type="checkbox" role="switch" data-do="launch-on" ${l.on ? 'checked' : ''} ${l.choices?.length ? '' : 'disabled'}></label>
-      ${l.choices?.length ? `<label class="setting"><span><b>Which one</b></span><select class="field" data-do="launch-model">${l.choices.map(c => `<option value="${esc(c.id)}" ${c.id === l.model ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : '<p class="muted">No local model was found on this PC.</p>'}${l.on && l.why ? `<p class="bad">${esc(l.why)}</p>` : ''}</section>`;
+      ${l.choices?.length ? `<label class="setting"><span><b>Which one</b></span><select class="field" data-do="launch-model">${l.choices.map(c => `<option value="${esc(c.id)}" ${c.id === l.model ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></label>` : l.found?.length ? `<p class="muted">Found, but not turned on yet: ${esc(l.found.map(f => f.name).join(', '))}. <a href="#accounts">Decide in AI accounts</a></p>` : '<p class="muted">No local model was found on this PC.</p>'}${l.on && l.why ? `<p class="bad">${esc(l.why)}</p>` : ''}</section>`;
 }
 async function setLaunch(change, done) {
   const r = await act(() => post('/api/autonomy', {launch: {on: LAUNCH.d.on, model: LAUNCH.d.model, ...change}}), done);
@@ -599,11 +617,42 @@ DO['update-auto'] = async el => { const r = await act(() => post('/api/update/au
 /* The one hint outside Settings: a small line in the sidebar. */
 const drawUpdate = () => paint($('updateHint'), UP.d?.newer ? `<a class="btn secondary sm" href="#settings">Update to ${esc(UP.d.newer.version)}</a>` : '');
 
+/* A copy of projects, chats and missions, and a report to send to whoever helps. Neither holds a key, and nothing is sent. */
+const BK = {d: null, report: null, busy: false, said: []}, ISSUES = 'https://github.com/larphackathon/SWARM/issues/new';
+async function openBackup(el) {
+  drawBackup(el);
+  try { BK.d = await api('/api/backup'); } catch (e) { BK.d = {error: e.status === 404 ? 'This copy of SWARM cannot make backups yet.' : e.message}; }
+  drawBackup(el);
+}
+function drawBackup(el = $('view-settings')) {
+  if (S.view !== 'settings' || S.arg[0] !== 'backup') return;
+  const d = BK.d;
+  paint(el, `<div class="narrow-page"><section class="panel" data-k="backup"><div class="panel-head"><h2>Backup</h2>${d?.items ? `<button class="btn sm" data-do="backup-make" ${BK.busy ? 'disabled' : ''}>Make a backup</button>` : ''}</div>
+      <p>One ZIP with your projects, chats, missions and memory. Your keys and accounts are not in it, so connect them again on another PC. Files you attached to messages and the Git history of projects are left out too.</p>${BK.busy ? `<div role="status">${busyLine('Working on it')}</div>` : ''}
+      ${!d ? skeleton(3) : d.error ? `<p class="muted">${esc(d.error)}</p>` : `${d.items.length ? `<ul class="removed">${d.items.map(b => `<li data-k="${esc(b.id)}"><span>${esc(new Date(b.at).toLocaleString([], {dateStyle: 'medium', timeStyle: 'short'}))}</span><small>${[b.projects != null && plural(b.projects, 'project'), sizeOf(b.size), b.version && `SWARM ${esc(b.version)}`].filter(Boolean).join(', ')}</small><button class="btn secondary sm" data-do="backup-restore" data-id="${esc(b.id)}" ${BK.busy ? 'disabled' : ''}>Restore</button></li>`).join('')}</ul>` : '<p class="muted">No backup yet.</p>'}
+      <p class="muted">To move to another PC, copy the ZIP from this folder to the same folder there, then press Restore.</p>${BK.said.length ? `<div class="callout"><div><strong>${BK.made ? 'Not in this backup' : 'Good to know'}</strong>${list(BK.said)}</div></div>` : ''}<div class="row"><button class="btn secondary sm" data-do="backup-folder">${icon('projects')}Open the folder</button></div>`}</section>
+    <section class="panel" data-k="report"><h2>Report a problem</h2><p>A short text about this copy of SWARM and its last errors. It holds no keys, messages or files, and nothing is sent: read it, copy it, and paste it where you ask for help.</p>
+      ${BK.report ? `<pre class="log" tabindex="0" aria-label="The report">${esc(BK.report)}</pre>` : ''}<div class="row">${BK.report ? '<button class="btn sm" data-do="report-copy">Copy</button>' : '<button class="btn secondary sm" data-do="report-show">Show the report</button>'}<a class="btn ghost sm" href="${ISSUES}" target="_blank" rel="noopener noreferrer">Write to the makers on GitHub</a></div><p class="fine">Everyone can read what you write on GitHub.</p></section></div>`);
+}
+async function backupJob(url, body, done) {
+  BK.busy = true; drawBackup();
+  const r = await act(() => post(url, body), done);
+  BK.busy = false;
+  BK.said = r?.left_out || r?.notes || []; BK.made = !!r?.left_out;
+  if (S.arg[0] === 'backup') await openBackup($('view-settings'));
+  return r;
+}
+DO['backup-make'] = () => backupJob('/api/backup', {}, 'The backup is ready');
+DO['backup-restore'] = async el => { if (await ask({title: 'Restore this backup?', text: 'Its projects and chats are added to what you have. Nothing is replaced: a name that is taken gets a number.', action: 'Restore'}) && await backupJob('/api/backup/restore', {id: el.dataset.id}, 'Restored')) refreshProjects(); };
+DO['backup-folder'] = () => act(() => post('/api/backup/reveal'));
+DO['report-show'] = async () => { const r = await act(() => api('/api/report')); if (r?.text) { BK.report = r.text; drawBackup(); } };
+DO['report-copy'] = () => navigator.clipboard.writeText(BK.report).then(() => toast('Copied', 'ok'), () => toast('The browser did not allow copying. Select the text instead.', 'err'));
 PAGES.settings = {title: 'Settings', note: 'How SWARM looks and behaves on this PC.',
-  tab: () => (S.arg[0] === 'autonomy' ? 'settings/autonomy' : ''), tabs: [['settings', 'General'], ['settings/autonomy', 'On its own'], ['settings/privacy', 'Privacy and safety'], ['settings/shortcuts', 'Shortcuts']],
+  tab: () => (S.arg[0] === 'autonomy' ? 'settings/autonomy' : ''), tabs: [['settings', 'General'], ['settings/autonomy', 'On its own'], ['settings/privacy', 'Privacy and safety'], ['settings/shortcuts', 'Shortcuts'], ['settings/backup', 'Backup and report']],
   open(part = '', of = '') {
     const el = $('view-settings');
     if (part === 'autonomy') return openAutonomy(el, of);
+    if (part === 'backup') return openBackup(el);
     if (!part && !LAUNCH.read) readLaunch();
     if (!part) readUpdate();
     paint(el, `<div class="narrow-page">${part === 'privacy' ? `<section class="panel"><h2>What SWARM always does</h2><ul class="plain">
@@ -621,6 +670,7 @@ PAGES.help = {title: 'Help', note: 'How SWARM answers and builds, and what to kn
       <li><b>You write in the chat.</b> One AI, the lead, answers you. It does small jobs by itself.</li><li><b>Bigger work becomes a mission.</b> The lead brings in a builder, and one specialist when needed. You see how far it is in the chat.</li>
       <li><b>You look at the result.</b> The finished page or file opens beside the chat.</li></ol>
     <h2>First steps</h2><ul><li>Connect a free account under <a href="#accounts">AI accounts</a>.</li><li>Create a project under <a href="#projects">Projects</a>.</li><li>Open <a href="#chat">Chat</a> and write what you want.</li></ul>
+    <h2>If something is wrong</h2><p>Open <a href="#settings/backup">Backup and report</a> to copy a short report without your keys or messages, and to make a backup.</p>
     <h2>Good to know</h2><ul><li><a href="#overview">Overview</a> shows which AIs can work now, and what is wrong with the others.</li><li>Free models can be slow or busy. SWARM changes to another one by itself, and a mission can take from minutes to an hour.</li><li>Pause lets started work finish and begins nothing new. Stop ends the mission and keeps finished work, and you can continue it later.</li>
       <li>Undo file changes puts the project back as it was, and leaves files alone that you edited since.</li><li>Every technical step is under <b>Technical details</b> in a mission's chat, and in <a href="#activity">Activity</a>.</li></ul>
     <p><a href="#settings/privacy">Privacy and safety</a> and <a href="#settings/shortcuts">keyboard shortcuts</a> are in Settings.</p></div>`);
