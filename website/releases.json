@@ -7,8 +7,8 @@
       "date": "2026-12-30",
       "title": "Open your files, run the tests, back up your work",
       "zip": "https://swarm-workforce.vercel.app/download/SWARM-2.2.0.zip",
-      "sha256": "825d3e6c021a4ea1a16ab00d8402d723d3acb9d044db7aa7a80f5076229326ff",
-      "size": 1733051,
+      "sha256": "0fccbbeddf0a531082ffa46bea12d3c50b931bda5f1754ed2c7dc5489b72c61d",
+      "size": 1757356,
       "changes": [
         "Files that SWARM made open from the chat, and Show in folder selects them in Windows.",
         "Run the tests of your project from the chat, and see what they said.",
