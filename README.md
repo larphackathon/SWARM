@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="website/icon.svg" width="76" alt="">
+<img src="scripts/ide_assets/icon.svg" width="76" alt="">
 
 # SWARM
 

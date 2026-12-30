@@ -14,7 +14,7 @@ const note = message => { S.log.unshift({at: new Date().toISOString(), message})
    Addresses: #page/part/part. Pages are added by the files that own them:
    PAGES.name = {title, note, crumb, actions, tabs, open(...parts), tick()}. Text values may be functions. */
 const PAGES = {};
-const MOVED = {ai: 'overview', history: 'missions', editor: 'files', artifacts: 'outputs', operator: 'approvals', usage: 'models/usage', analytics: 'models/performance', diffs: 'mission/latest/changes'};
+const MOVED = {ai: 'overview', history: 'missions', editor: 'files', artifacts: 'outputs', operator: 'approvals', usage: 'models/usage', analytics: 'models/performance', diffs: 'mission/latest/changes', agents: 'specialists', home: 'overview', providers: 'models', apps_page: 'apps', shortcuts: 'settings/shortcuts', privacy: 'settings/privacy', updates: 'settings'};
 const val = x => (typeof x === 'function' ? x() : x) || '';
 const go = to => { if (location.hash === '#' + to) openPage(); else location.hash = to; };
 function openPage() {
@@ -22,6 +22,7 @@ function openPage() {
   const name = MOVED[first] ? MOVED[first].split('/')[0] : first;
   const arg = MOVED[first] ? MOVED[first].split('/').slice(1) : rest;
   const next = PAGES[name] ? name : 'chat', same = next === S.view;
+  if (first && !PAGES[name]) toast(`There is no page called ${first.slice(0, 40)}. This is the chat.`, 'warn');
   S.view = next;
   S.arg = PAGES[name] ? arg : [];
   openMenu?.close(false);
@@ -167,7 +168,9 @@ async function refreshState() {
 const isTest = p => p.path.startsWith('.agent-test-sandbox') && p.path !== S.workspace;
 async function refreshProjects() {
   try {
-    S.projects = (await api('/api/projects')).projects || [];
+    const got = await api('/api/projects');
+    S.projects = got.projects || [];
+    S.removed = got.removed; // only an engine that can bring projects back sends this
     const saved = localStorage.getItem('swarm-workspace');
     if (!S.workspace) S.workspace = S.projects.some(p => p.path === saved) ? saved : S.projects[0]?.path || '';
     showWorkspace();
@@ -219,10 +222,37 @@ function drawProjects() {
   const own = S.projects.filter(p => !isTest(p)), tests = S.projects.filter(isTest);
   const table = rows => `<div class="table-wrap"><table class="records"><thead><tr><th>Project</th><th>Made with</th><th>Runs</th><th>Last work</th><th>Folder</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${rows.map(p => `<tr data-k="${esc(p.path)}">
     <td class="strong main">${esc(p.name)}${p.path === S.workspace ? ' <span class="tag">Active</span>' : ''}</td><td data-l="Made with">${(p.stack || []).map(esc).join(', ')}</td><td class="num" data-l="Runs">${p.active_tasks ? `<span>${p.runs}, ${status('running')}</span>` : p.runs}</td><td data-l="Last work">${ago(p.last_activity)}</td><td data-l="Folder"><button class="file-open" data-do="reveal" data-of="${esc(p.path)}" title="Open this folder in Windows"><span class="mono">${esc(p.path)}</span></button></td>
-    <td class="cell-actions">${p.path === S.workspace ? '' : `<button class="btn ghost sm" data-do="use-project" data-path="${esc(p.path)}">Make active</button>`}<button class="btn ghost sm" data-do="project-files" data-path="${esc(p.path)}">Files</button></td></tr>`).join('')}</tbody></table></div>`;
+    <td class="cell-actions">${p.path === S.workspace ? '' : `<button class="btn ghost sm" data-do="use-project" data-path="${esc(p.path)}">Make active</button>`}<button class="btn ghost sm" data-do="project-files" data-path="${esc(p.path)}">Files</button>${p.can_change ? `<button class="btn ghost icon sm" data-do="project-more" data-menu="end" data-path="${esc(p.path)}" aria-haspopup="menu" aria-expanded="false" aria-label="More for ${esc(p.name)}">${icon('more')}</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`;
   paint($('view-projects'), `${own.length ? table(own) : empty('No projects yet', 'A mission needs a project to write its files in.', '<button class="btn" data-do="new-project">New project</button>')}
-    ${tests.length ? `<details><summary>SWARM's own test folders (${tests.length})</summary>${table(tests)}</details>` : ''}`);
+    ${tests.length ? `<details><summary>SWARM's own test folders (${tests.length})</summary>${table(tests)}</details>` : ''}
+    ${S.removed?.length ? `<details data-k="removed"><summary>Removed projects (${S.removed.length})</summary><ul class="removed">${S.removed.map(p => `<li data-k="${esc(p.id)}"><span>${esc(p.name)}</span><small>${ago(p.at)}</small><button class="btn secondary sm" data-do="project-back" data-id="${esc(p.id)}">Bring back</button></li>`).join('')}</ul></details>` : ''}`);
 }
+/* A project keeps its chat, missions and memory under a new name. Removing sets it aside: nothing is deleted. */
+async function renameProject(path) {
+  const was = base(path), name = (await ask({title: 'Rename project', text: 'Its files, chat and missions stay with it.', action: 'Rename', value: was}))?.trim();
+  if (!name || name === was) return;
+  if (S.openTabs.some(t => t.dirty) && path === S.workspace) return toast('Save or close your open files first.', 'warn');
+  const r = await act(() => post('/api/projects/rename', {path, name}), 'Renamed');
+  if (r) await movedProject(path, r.path);
+}
+async function removeProject(path) {
+  if (!await ask({title: `Remove ${base(path)}?`, text: 'It leaves your lists. Its files are kept, and you can bring it back under Projects.', action: 'Remove', danger: true})) return;
+  const r = await act(() => post('/api/projects/remove', {path}), 'Removed. You can bring it back under Projects.');
+  if (r) await movedProject(path, '');
+}
+async function movedProject(from, to) {
+  const active = from === S.workspace;
+  if (active) { S.openTabs = []; S.activeTab = null; renderEditorTabs(); localStorage.removeItem('swarm-workspace'); S.workspace = to; if (to) localStorage.setItem('swarm-workspace', to); }
+  await refreshProjects();
+  await refreshState();
+  if (S.view === 'projects') drawProjects();
+  else if (active) PAGES[S.view].open?.(...S.arg);
+}
+const projectItems = path => (S.projects.find(p => p.path === path)?.can_change ? [{label: 'Rename', run: () => renameProject(path)}, {label: 'Remove', danger: true, run: () => removeProject(path)}] : []);
+DO['project-more'] = el => menu(el, [{label: 'Open its chat', run: () => openChat(el.dataset.path)}, '-', ...projectItems(el.dataset.path)]);
+DO['project-back'] = async el => { if (await act(() => post('/api/projects/restore', {id: el.dataset.id}), 'The project is back')) { // a taken name got a number
+    await refreshProjects(); drawProjects();
+  } };
 
 /* ---------- Files ---------- */
 async function refreshTree() {
@@ -230,6 +260,8 @@ async function refreshTree() {
   try {
     const data = await api('/api/workspace/tree?workspace=' + encodeURIComponent(S.workspace));
     S.treeFiles = [];
+    S.ticket = data.ticket || '';
+    S.treeOf = S.workspace;
     const walk = (nodes, path) => nodes.map(n => {
       const here = path + n.name;
       if (n.kind === 'dir') return `<details class="tree-dir" data-k="d:${esc(here)}" open><summary>${icon('chevron')}${esc(n.name)}</summary><div>${walk(n.children || [], here + '/')}</div></details>`;
@@ -237,12 +269,13 @@ async function refreshTree() {
       return `<button class="tree-row" data-k="${esc(n.path)}" data-do="open-file" data-path="${esc(n.path)}" ${S.activeTab === n.path ? 'aria-current="true"' : ''}>${esc(n.name)}</button>`;
     }).join('');
     paint($('fileTree'), walk(data.tree || [], '') || '<p class="muted">This project has no files yet.</p>');
+    drawPages();
   } catch (e) { paint($('fileTree'), `<p class="muted">${esc(e.message)}</p>`); }
 }
 DO['show-active'] = () => (S.workspace ? showInFolder(S.workspace, S.activeTab || '') : toast('Choose a project first.'));
 DO['open-file'] = el => openFile(el.dataset.path);
 PAGES.files = {title: 'Files', note: () => S.workspace ? `Read and edit ${esc(base(S.workspace))}.` : 'Choose a project first.', open: refreshTree};
-PAGES.preview = {title: 'Preview', note: 'See an app that runs on this PC, at any size.'};
+PAGES.preview = {title: 'Preview', note: 'See a page of your project, or an app that runs on this PC, at any size.', open: refreshTree};
 $('btnRefreshTree').onclick = refreshTree;
 $('btnNewFile').onclick = async () => {
   if (!S.workspace) return;
@@ -251,7 +284,7 @@ $('btnNewFile').onclick = async () => {
   await refreshTree();
   openFile(rel);
 };
-$('btnSplitPreview').onclick = e => { const on = $('inlinePreviewPane').hidden; $('inlinePreviewPane').hidden = !on; e.currentTarget.setAttribute('aria-pressed', on); };
+$('btnSplitPreview').onclick = e => { const on = $('inlinePreviewPane').hidden; $('inlinePreviewPane').hidden = !on; e.currentTarget.setAttribute('aria-pressed', on); if (on && isPage(S.activeTab || '') && S.ticket) loadPage(S.activeTab, 'inlinePreviewFrame'); };
 
 async function openFile(relPath) {
   const existing = S.openTabs.find(t => t.path === relPath);
@@ -366,15 +399,36 @@ $('editorFind').addEventListener('keydown', e => {
 });
 
 /* ---------- Preview ---------- */
-function loadPreview(url, frameId) {
+/* A page of the project comes from its saved file, with an origin of its own: it cannot act as SWARM. */
+const isPage = path => /\.html?$/i.test(path);
+const OPEN_SANDBOX = 'allow-scripts allow-forms allow-modals', APP_SANDBOX = OPEN_SANDBOX + ' allow-same-origin';
+function showFrame(frameId, src, sandbox) {
+  $(frameId).setAttribute('sandbox', sandbox);
+  $(frameId).src = src;
+  if (frameId === 'previewFrame') { $('previewFrame').hidden = false; $('previewEmpty').hidden = true; }
+}
+function loadPage(path, frameId) {
+  if (S.treeOf !== S.workspace) return;
+  showFrame(frameId, `/preview/~${S.ticket}/${encodeURIComponent(S.workspace)}/${path.split('/').map(encodeURIComponent).join('/')}`, OPEN_SANDBOX);
+  if (frameId === 'previewFrame') $('btnPreviewExternal').hidden = true;
+}
+function drawPages() {
+  const pages = S.ticket ? S.treeFiles.filter(isPage) : [], box = $('previewPage');
+  box.hidden = !pages.length;
+  if (document.activeElement !== box) paint(box, `<option value="">A page of ${esc(base(S.workspace))}</option>${pages.slice(0, 100).map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join('')}`);
+}
+$('previewPage').onchange = e => { if (e.target.value) { loadPage(e.target.value, 'previewFrame'); $('previewUrl').value = ''; } };
+async function loadPreview(url, frameId) {
   const u = (url || '').trim();
   if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?(\/|$)/i.test(u)) {
     invalid($(frameId === 'previewFrame' ? 'previewUrl' : 'inlinePreviewUrl'), 'Enter an address on this PC, such as http://127.0.0.1:8000/');
     return;
   }
   if (new URL(u).port === location.port) { toast('That is SWARM itself. Enter the address of your app.', 'warn'); return; }
-  $(frameId).src = u;
-  if (frameId === 'previewFrame') { $('btnPreviewExternal').href = u; $('btnPreviewExternal').hidden = false; $('previewFrame').hidden = false; $('previewEmpty').hidden = true; }
+  const there = await api('/api/preview/check?url=' + encodeURIComponent(u)).catch(() => null); // without this answer, the page is simply tried
+  if (there && !there.ok) return invalid($(frameId === 'previewFrame' ? 'previewUrl' : 'inlinePreviewUrl'), there.why || 'Nothing answers at this address. Start your app first, then press Load again.');
+  showFrame(frameId, u, APP_SANDBOX);
+  if (frameId === 'previewFrame') { $('btnPreviewExternal').href = u; $('btnPreviewExternal').hidden = false; $('previewPage').value = ''; }
 }
 $('previewForm').onsubmit = e => { e.preventDefault(); loadPreview($('previewUrl').value, 'previewFrame'); };
 $('inlinePreviewForm').onsubmit = e => { e.preventDefault(); loadPreview($('inlinePreviewUrl').value, 'inlinePreviewFrame'); };
@@ -524,6 +578,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (settingUp()) readPrograms(true).then(() => { if (S.view === 'chat') PAGES.chat.draw(); });
   await Promise.all([refreshProjects(), refreshState()]);
   if (localStorage.getItem('swarm-terminal') && !small.matches) showTerminal(true, false);
-  const loop = async () => { await refreshState(); if (S.termRunning) await pollTerminal(); setTimeout(loop, 2500); };
+  addEventListener('storage', e => { if (e.key === 'swarm-owner' && e.newValue && !$('lockNotice').hidden) location.reload(); }); // unlocked in another tab
+  const loop = async () => { if ($('lockNotice').hidden) await refreshState(); if (S.termRunning) await pollTerminal(); setTimeout(loop, 2500); };
   setTimeout(loop, 2500);
 });

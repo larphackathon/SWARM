@@ -18,7 +18,7 @@ ASSETS = ROOT / "scripts" / "ide_assets"
 SHARED = ("tokens.css", "icon.svg", "grain.svg", "plus-jakarta-sans.woff2", "jetbrains-mono.woff2", "font-licenses.txt")  # the app owns them
 PREVIEW = ("ui.js", "app.js", "missions.js", "platform.js", "resources.js", "git.js", "ais.js", "chat.js", "setup.js", "apps.js", "attach.js", "style.css", "grain.svg")  # used by website/app
 SWITCH = '<nav class="parts" aria-label="Parts of this website"><a href="{0}index.html" aria-current="true">Introduction</a><a href="{0}app/index.html">Preview</a></nav>'
-BAR = """<section class="pv" aria-label="About this preview"><p><strong>Preview with sample data.</strong> Nothing runs here.</p>
+BAR = """<section class="pv" aria-label="About this preview"><p><strong>Sample data, not live.</strong> <span>Nothing runs here, and nothing is saved or sent.</span></p>
   <nav aria-label="Parts of this website"><a href="../index.html">Introduction</a><a href="index.html" aria-current="true">Preview</a></nav></section>
 """
 GUIDES = {"INSTALLATION.md": ("installation", "Installation"), "SWARM-IDE.md": ("using-swarm", "Using SWARM"), "CONFIGURATION.md": ("configuration", "Configuration"),

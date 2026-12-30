@@ -8,7 +8,7 @@ of 28 December 2026. Update it when a feature moves.
 
 SWARM turns a goal into checked work. A **lead** decides: it reads the project,
 writes requirements and splits the work. **Specialists** execute: each has one task and
-its own files. SWARM itself runs the tests, a different model reviews the result, and
+its own files. SWARM itself runs the tests, the result says whether another AI looked at it, and
 the owner keeps control of the computer. So the interface has four jobs:
 
 1. Start work and see where it stands.
@@ -101,7 +101,7 @@ Kinds: **P** primary navigation, **S** secondary (a tab), **C** contextual, **T*
 | Files and editor | Read and edit | Save | Tabs, find | Files | Files | P |
 | Terminal | Your own PowerShell | Run | Folder, history | Bottom panel | Bottom panel | C |
 | Outputs | Open what missions made | Open, download | Runs that changed it | Outputs | Outputs | P |
-| Preview | See a local app | Load | Sizes | Preview | Preview | P |
+| Preview | See a page of the project or a local app | Load | Sizes | Preview | Preview | P |
 | Memory | Notes agents receive | Add, edit, retire | Source, uses | Memory | Memory | P |
 | Roles | Who can do which work | Fix a model for a role | Scope, results | Models, folded | Specialists | P |
 | Model catalog | Which models, in which order | Test, prefer, exclude | State, limits, results | Models | Models, Catalog | P |

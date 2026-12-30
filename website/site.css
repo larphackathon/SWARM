@@ -160,7 +160,7 @@ li { margin: 6px 0; } li::marker { color: var(--muted); }
   .hero { padding-top: 56px; }
   .top { flex-wrap: wrap; padding-block: 10px 8px; border-radius: var(--r4); }
   .top .button { margin-left: auto; }
-  .top nav:not(.parts) { order: 2; flex: 0 0 100%; justify-content: start; overflow-x: auto; scrollbar-width: none; margin-inline: -8px; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+  .top nav:not(.parts) { order: 2; flex: 0 0 100%; flex-wrap: wrap; justify-content: start; margin-inline: -8px; }
   html { scroll-padding-top: 136px; }
   .guide { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
   .guide aside { position: static; } .guide aside nav { display: flex; flex-wrap: wrap; gap: 4px; } .guide aside a { padding: 7px 14px; }
@@ -177,7 +177,7 @@ li { margin: 6px 0; } li::marker { color: var(--muted); }
   .side th[scope="row"] { min-width: 112px; } th, td { padding-right: 16px; }
   .guide article { padding: 28px 20px 36px; }
   .actions .button { flex: 1 1 100%; } .get .button { width: 100%; }
-  .top { padding-inline: 10px; } .top > .button { display: none; } .top .parts { margin-left: auto; } .top .parts a { padding: 5px 11px; }
+  .top { padding-inline: 10px; } .top { position: static; } html { scroll-padding-top: 24px; } .top nav:not(.parts) { flex: 1 1 60%; margin-right: 0; } .top nav:not(.parts) { gap: 0 2px; } .top nav:not(.parts) a { padding: 6px 9px; } .top > .button { order: 3; align-self: end; } .top .parts { margin-left: auto; } .top .parts a { padding: 5px 11px; }
 }
 
 /* ---------- Motion ----------

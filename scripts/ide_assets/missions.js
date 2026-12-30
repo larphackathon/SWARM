@@ -107,6 +107,20 @@ function needsYou() {
   return out;
 }
 DO['mission-open-ones'] = () => { L.show = 'attention'; go('missions'); };
+/* The first start: four things worth doing once. It goes when they are done, or when it is hidden. */
+const ST = {hidden: localStorage.getItem('swarm-start') === 'hidden', rules: localStorage.getItem('swarm-rules') === 'read'};
+function startList() {
+  if (ST.hidden || !AI.list || !S.state) return '';
+  const asked = S.projects.length || S.runs.length || C.talk?.length, steps = [
+    [hasAI(), 'Connect an AI', '<button class="btn ghost sm" data-do="add-account">Connect</button>'],
+    [asked, 'Ask something or have something made', '<a class="btn ghost sm" href="#chat">Open the chat</a>'],
+    [ST.rules, 'See what SWARM may do on this PC', '<button class="btn ghost sm" data-do="start-rules">Read the rules</button>']];
+  if (steps.every(s => s[0])) return '';
+  return `<section class="start" data-k="start" aria-label="First steps"><div class="panel-head"><h3>First steps</h3><span class="muted">${steps.filter(s => s[0]).length} of ${steps.length} done</span><button class="btn ghost sm" data-do="start-hide">Hide</button></div><ul>${steps.map(([ok, text, button]) => `<li class="${ok ? 'ok' : ''}">${ok ? icon('check') : '<i></i>'}<span>${text}</span>${ok ? '<span class="sr">Done</span>' : button}</li>`).join('')}</ul></section>`;
+}
+const redrawStart = () => { if (S.view === 'chat') PAGES.chat.draw(); else if (S.view === 'overview') drawOverview(); };
+DO['start-hide'] = () => { ST.hidden = true; localStorage.setItem('swarm-start', 'hidden'); redrawStart(); toast('Hidden. Help keeps the same steps.'); };
+DO['start-rules'] = () => { ST.rules = true; localStorage.setItem('swarm-rules', 'read'); go('settings/privacy'); };
 function firstSteps() {
   if (settingUp()) return `<section class="panel"><h2>Finish the setup</h2><p>Add an AI, then start.</p><div class="row"><a class="btn sm" href="#chat">Continue</a></div></section>`;
   const step = (ok, title, text, button) => `<li class="${ok ? 'ok' : ''}">${ok ? icon('check') : '<i></i>'}<div><strong>${title}</strong><p>${text}</p></div>${ok ? '<span class="muted">Done</span>' : button}</li>`;
@@ -374,9 +388,9 @@ function summaryPart(d) {
   const cost = d.cost_complete === undefined ? '' : d.cost_complete === false || (d.attempts || []).some(a => String(a.model_key).startsWith('gemini:')) ? 'Partly unknown' : `$${Number(d.reported_cost || 0).toFixed(2)} reported`;
   return `<div class="scroll-area"><div class="split-page"><div>
       ${missionAlerts(d).length ? `<div class="stack">${missionAlerts(d).join('')}</div>` : ''}
-      ${bad ? `<div class="callout ${d.status === 'failed' ? 'err' : 'warn'}"><div><strong>${lead || esc(say(d.status))}</strong><p>${d.status === 'cancelled' ? '' : esc(d.summary || '')} Finished work is kept, and Resume continues from there.</p></div></div>` : ''}
+      ${bad ? `<div class="callout ${d.status === 'failed' ? 'err' : 'warn'}"><div><strong>${lead || esc(say(d.status))}</strong><p>${d.status === 'cancelled' ? '' : esc(d.blocked?.why || d.summary || '')} Finished work is kept${d.blocked?.retry === false ? '.' : ', and Resume continues from there.'}</p>${d.blocked?.steps?.length ? `<h3>What you can do</h3><ol class="todo">${d.blocked.steps.map(s => `<li>${esc(s.text)}${/^[a-z]+(\/[\w-]+)*$/.test(s.to || '') ? ` <a href="#${esc(s.to)}">Open</a>` : ''}</li>`).join('')}</ol>` : ''}</div></div>` : ''}
       ${q ? '<div class="callout"><div><strong>Waiting for its turn</strong><p>It starts when the current mission ends.</p></div></div>' : ''}
-      ${d.status === 'succeeded' ? `<section class="panel"><h2>Result</h2><p>${esc(d.summary || '')}</p>${x?.how_to_run ? `<h3>How to run it</h3><pre class="log">${esc(x.how_to_run)}</pre>` : ''}${x?.limitations?.length ? `<h3>Limits</h3>${list(x.limitations)}` : ''}${x?.next_steps?.length ? `<h3>Next steps</h3>${list(x.next_steps)}` : ''}</section>` : ''}
+      ${d.status === 'succeeded' ? `<section class="panel"><h2>Result</h2><p class="pre">${esc((d.summary || '') + notReviewed(d))}</p>${x?.how_to_run ? `<h3>How to run it</h3><pre class="log">${esc(x.how_to_run)}</pre>` : ''}${x?.limitations?.length ? `<h3>Limits</h3>${list(x.limitations)}` : ''}${x?.next_steps?.length ? `<h3>Next steps</h3>${list(x.next_steps)}` : ''}</section>` : ''}
       ${d.open_issues?.length && d.status !== 'succeeded' ? `<section class="panel"><h2>Still to fix</h2>${list(d.open_issues)}</section>` : ''}
       <section class="panel"><h2>Goal</h2><p class="pre">${esc(d.goal)}</p></section>
       ${d.files_written?.length ? `<section class="panel"><div class="panel-head"><h2>Files changed</h2><a class="link" href="#mission/${esc(M.id)}/changes">View changes</a></div>${list(d.files_written, f => `<span class="mono">${esc(f)}</span>`)}</section>` : ''}
@@ -391,13 +405,13 @@ function summaryPart(d) {
 function leadPanel(d) {
   const l = d.lead, before = (d.leads || []).slice(0, -1);
   if (!l) return '';
-  return `<section class="panel"><h2>Lead</h2><p class="mono">${esc(l.model)}</p><p>${esc(l.why)}.</p>${l.claude ? `<p class="muted">Claude does not lead: ${esc(l.claude)}</p>` : ''}
+  return `<section class="panel"><h2>Lead</h2><p class="mono">${esc(l.model)}</p><p>${esc(l.why)}.</p>${l.claude ? `<p class="muted">Why Claude does not lead now: ${esc(l.claude)}</p>` : ''}
     ${kv('Account', esc(d.account_names?.[l.account_id] || ''))}${kv('Leads since', time(l.at))}${before.length ? `<h3>Led before</h3>${list(before, x => `<span class="mono">${esc(x.model)}</span>, from ${time(x.at)}`)}` : ''}</section>`;
 }
 /* What went wrong with models and what SWARM did about it. */
 function recovery(d) {
   const sw = d.switches || [], who = id => d.agents?.[id]?.title || id || 'Coder';
-  return sw.length ? `<section class="panel"><h2>Model changes</h2>${list(sw, s => s.detail ? `<b>${esc(who(s.agent))}.</b> ${esc(s.detail)}` : `<b>${esc(who(s.agent))}</b> ${why(s.reason).toLowerCase()}: <span class="mono">${esc(s.from)}</span> ${s.to ? `replaced by <span class="mono">${esc(s.to)}</span>` : 'dropped, with no replacement'}`)}</section>` : '';
+  return sw.length ? `<section class="panel"><h2>Model changes</h2>${list(sw, s => s.why ? `<b>${esc(who(s.agent))}.</b> ${esc(s.why)}` : s.detail ? `<b>${esc(who(s.agent))}.</b> ${esc(s.detail)}` : `<b>${esc(who(s.agent))}</b> ${why(s.reason).toLowerCase()}: <span class="mono">${esc(s.from)}</span> ${s.to ? `replaced by <span class="mono">${esc(s.to)}</span>` : 'dropped, with no replacement'}`)}</section>` : '';
 }
 
 function planPart(d) {
@@ -409,7 +423,7 @@ function planPart(d) {
       <section class="panel"><h2>How the lead understood the goal</h2><p>${esc(p.understanding)}</p></section>
       <section class="panel"><h2>Requirements</h2><p class="muted">The review compares the result with each of these.</p><div class="table-wrap"><table><thead><tr><th>Result</th><th>Requirement</th><th>Evidence</th></tr></thead><tbody>${(p.requirements || []).map(q => {
     const r = d.review?.requirements?.find(x => x.id === q.id);
-    return `<tr data-k="${esc(q.id)}"><td>${r ? status(r.met ? 'met' : 'unmet', r.met ? 'Met' : 'Not met', r.met ? 'ok' : 'err') : status('open', 'Not reviewed yet')}</td><td>${esc(q.text)}</td><td class="muted">${esc(r?.evidence || '')}</td></tr>`; }).join('')}</tbody></table></div></section>
+    return `<tr data-k="${esc(q.id)}"><td>${r ? status(r.met ? 'met' : 'unmet', r.met ? 'Met' : 'Not met', r.met ? 'ok' : 'err') : status('open', d.live ? 'Not reviewed yet' : 'Not reviewed')}</td><td>${esc(q.text)}</td><td class="muted">${esc(r?.evidence || '')}</td></tr>`; }).join('')}</tbody></table></div></section>
       ${p.design ? `<section class="panel"><h2>Shared design</h2><pre class="log">${esc(p.design)}</pre></section>` : ''}
     </div><div>
       ${p.assumptions?.length ? `<section class="panel"><h2>Assumptions</h2>${list(p.assumptions)}</section>` : ''}

@@ -18,3 +18,4 @@
   .sidebar, .narrow .sidebar { top: var(--bar); }
 }
 @media (max-width: 760px) { .chat-side { top: var(--bar); } }
+@media (max-width: 480px) { .pv p span { display: none; } }

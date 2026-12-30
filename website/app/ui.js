@@ -194,6 +194,7 @@ function holdPressed() {
 /* ---------- Requests ---------- */
 async function api(url, opts = {}) {
   const key = localStorage.getItem('swarm-owner');
+  if (opts.method !== 'POST' && !$('lockNotice').hidden) throw Object.assign(new Error('This window is locked.'), {status: 401}); // nothing is read until it is unlocked
   const free = opts.method === 'POST' ? holdPressed() : null;
   let r;
   try {

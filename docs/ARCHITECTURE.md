@@ -78,7 +78,7 @@ Muse's status and sends it chat requests through `swarm_core/muse.py`.
 The Mainlead, specialists and reviewer are model calls. The Orchestrator is
 ordinary code: it decides who may write which file, runs the tests itself, limits
 repairs and requests, and never accepts a model's claim that tests passed.
-The reviewer must be a different model from the authors. If none is available,
-the result says that no independent review was possible.
+A mission has no separate review by default: the lead looks at the result after the
+tests. A quick task can ask a second model. The result says when no other AI reviewed it.
 
 State lives in `.auto-swarm/`, which Git ignores.
