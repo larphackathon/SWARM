@@ -438,6 +438,7 @@ class Chat:
         end = next((i for i, m in enumerate(rows) if m["id"] == before), len(rows)) if before else len(rows)
         start = max(0, end - max(1, min(limit, 200)))
         shown = [{**m, "workspace": _short(m["workspace"])} if m.get("workspace") else m for m in rows[start:end]]
+        shown = [{**m, "redo": missions.can_bring_back(m["job"], JOBS_DIR)} if m.get("undone") and m.get("job") else m for m in shown]
         return {"messages": shown, "more": start > 0, "thinking": {k: now.get(k) for k in ("ai", "since", "doing", "asking")} if now else None, "general": ws == GENERAL, "using": self._using(ws), "attach": attachments.LIMITS}
 
     # ---- a message from the owner
@@ -632,6 +633,20 @@ class Chat:
         path = Path(m["workspace"]) if m else None
         return path if path and path.is_dir() and path.parent == PROJECTS_DIR.resolve() else None
 
+    def _began(self, ws: Path) -> str:
+        """What was said in the general chat when this project was made there, so that a question asked in the project is understood."""
+        with self.lock:
+            rows = self._load(GENERAL)
+        lines: list[str] = []
+        for n, m in enumerate(rows):
+            if m["role"] != "lead" or not m.get("workspace") or Path(m["workspace"]).resolve() != ws.resolve():
+                continue
+            owner = next((x for x in reversed(rows[:n]) if x["role"] == "owner"), None)
+            if owner:
+                lines.append(f"Owner: {owner['text'][:1200]}")
+            lines.append(f"{(m.get('ai') or {}).get('name') or 'Lead'}: {(m['text'] or '(no answer)')[:1200]}{_taken_back(m)}")
+        return "\n".join(lines[-6:])
+
     def _running(self, ws: Path) -> dict[str, Any] | None:
         live = self.runner.mission
         if ws == GENERAL:
@@ -690,8 +705,11 @@ class Chat:
         if bodies:
             parts.append("\n\n".join(bodies))
         last = next((m for m in reversed(talk) if m["role"] == "lead" and m.get("ai") and m["ai"].get("model") != "without an AI"), None)
+        began = self._began(ws) if ws != GENERAL else ""
+        if began:
+            parts.append("THIS PROJECT BEGAN IN THE GENERAL CHAT. What was said there (the files and newer messages win):\n" + began)
         if talk:
-            parts.append("CONVERSATION SO FAR (each answer with the AI that gave it):\n" + "\n".join(f"{'Owner' if m['role'] == 'owner' else (m.get('ai') or {}).get('name') or 'Lead'}: {(m['text'] or '(no words)' if m['role'] == 'owner' else m['text'] or '(no answer)')[:5000 if m is last else 1200]}" + (f"\n(Attached then, not shown again: {', '.join(a['path'] for a in m['attachments'])[:300]})" if m.get("attachments") else "") + "".join(f"\n{o['ai']['name']}: {(o['text'] or '(no answer)')[:1200]}" for o in m.get("others") or []) + (f"\n(You proposed this build, not started: {m['offer']['goal'][:1500]})" if m.get("offer") and not m["offer"].get("started") else "") + (f"\n(You asked to do this in an app, {m['approval']['text']}. The owner's answer and what came of it: {m['approval']['state']}. {m['approval'].get('note') or m['approval'].get('result') or ''} {m['approval'].get('link') or ''})" if (m.get("approval") or {}).get("app") else "") for m in talk))
+            parts.append("CONVERSATION SO FAR (each answer with the AI that gave it):\n" + "\n".join(f"{'Owner' if m['role'] == 'owner' else (m.get('ai') or {}).get('name') or 'Lead'}: {(m['text'] or '(no words)' if m['role'] == 'owner' else m['text'] or '(no answer)')[:5000 if m is last else 1200]}" + (f"\n(Attached then, not shown again: {', '.join(a['path'] for a in m['attachments'])[:300]})" if m.get("attachments") else "") + "".join(f"\n{o['ai']['name']}: {(o['text'] or '(no answer)')[:1200]}" for o in m.get("others") or []) + (f"\n(You proposed this build, not started: {m['offer']['goal'][:1500]})" if m.get("offer") and not m["offer"].get("started") else "") + (f"\n(You asked to do this in an app, {m['approval']['text']}. The owner's answer and what came of it: {m['approval']['state']}. {m['approval'].get('note') or m['approval'].get('result') or ''} {m['approval'].get('link') or ''})" if (m.get("approval") or {}).get("app") else "") + _taken_back(m) for m in talk))
         if last and key and last.get("last_key") and last["last_key"] != key and last["ai"]["name"] != ai_of(key)["name"]:
             parts.append(f"YOU TAKE OVER: {last['ai']['name']} gave the last answer, and you are {ai_of(key)['name']}. Go on where it stopped. \"It\", \"that\" and \"the first one\" mean what was said above. Keep to what was suggested or decided there, and say whose idea it was if that matters. Never present it as your own, and do not greet the owner again or speak about the change.")
         return redact("\n\n".join(parts))
@@ -1255,6 +1273,18 @@ class Chat:
         self._change(chat_ws, message_id, undo=False, undone=iso_now())
         return {"restored": done["restored"], "set_aside": done["set_aside"]}
 
+    def redo(self, chat_ws: Path, message_id: str) -> dict[str, Any]:
+        """The owner changed their mind about an undo."""
+        m = self._message(chat_ws, message_id)
+        ws = Path(m["workspace"]) if chat_ws == GENERAL and m.get("workspace") else chat_ws
+        if not m.get("undone") or not m.get("job"):
+            raise ValueError("There is nothing to bring back in that message.")
+        if self._running(ws):
+            raise RuntimeError("A build is working in this project. Wait for it or stop it first.")
+        back = missions.bring_back(m["job"], JOBS_DIR)
+        self._change(chat_ws, message_id, undo=True, undone=None)
+        return {"brought_back": back}
+
     def _run(self, ws: Path, argv: list[str], job: dict[str, Any]) -> str:
         if ws == GENERAL:
             made = self._made(ws)
@@ -1377,6 +1407,12 @@ def _short(path: str) -> str:
     """A project folder the way the rest of the app names it."""
     p = Path(path)
     return p.relative_to(engine.ROOT).as_posix() if p.is_relative_to(engine.ROOT) else str(p)
+
+
+def _taken_back(m: dict[str, Any]) -> str:
+    """The lead has to know that its files are gone, or it speaks about files the owner cannot find."""
+    paths = ", ".join(f["path"] for f in m.get("files") or [])[:300]
+    return f"\n(The owner took these changes back with Undo. They are not in the project now: {paths})" if m.get("undone") and paths else ""
 
 
 def _slug(text: str) -> str:

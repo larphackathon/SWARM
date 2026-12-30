@@ -493,6 +493,46 @@ class Routes(test_ide_server.ServerTests):
         with ctx.exception as exc:
             self.assertEqual(exc.code, 401)
 
+    def reveal(self, body, owner=True, **headers):
+        head = {"Origin": self.origin, "Content-Type": "application/json", **({"X-Swarm-Owner": ui.SwarmHandler.owner_token} if owner else {}), **headers}
+        try:
+            with urllib.request.urlopen(urllib.request.Request(f"{self.origin}/api/workspace/reveal", data=json.dumps(body).encode(), headers=head), timeout=20) as r:
+                return r.status, json.loads(r.read())
+        except urllib.error.HTTPError as exc:
+            with exc:
+                return exc.code, json.loads(exc.read() or b"{}")
+
+    def test_a_folder_is_shown_and_no_file_is_ever_started(self):
+        ws, started = self.ws.resolve(), []
+        (ws / "a b").mkdir()
+        (ws / "a b" / "Install, me.cmd").write_text("exit 1", encoding="utf-8")
+        (ws / ".env").write_text("A=1", encoding="utf-8")
+        with mock.patch.object(ui.subprocess, "Popen", lambda *a, **k: started.append((a, k))), mock.patch.object(ui.os, "startfile", lambda *a: self.fail("a file was started"), create=True):
+            self.assertEqual(self.reveal({"workspace": str(ws)}, owner=False)[0], 401)
+            self.assertEqual(self.reveal({"workspace": str(ws)}, Origin="https://elsewhere.example")[0], 403)
+            for bad in ({}, {"workspace": str(ws), "path": "../x"}, {"workspace": str(ws), "path": ".env"}, {"workspace": str(ws), "path": "C:/Windows/notepad.exe"},
+                        {"workspace": "C:/Windows"}, {"workspace": str(ui.ROOT), "path": ".auto-swarm"}, {"workspace": str(ui.ROOT), "path": ".auto-swarm/vault"}):
+                code, said = self.reveal(bad)
+                self.assertEqual(code, 400, (bad, said))
+            code, said = self.reveal({"workspace": str(ws), "path": "gone.txt"})
+            self.assertEqual((code, said["error"]), (404, "That file is not in the project folder any more."))
+            self.assertEqual(started, [])
+            if ui.os.name != "nt":
+                self.assertEqual(self.reveal({"workspace": str(ws)})[0], 400)
+                return
+            self.assertEqual(self.reveal({"workspace": str(ws)}), (200, {"ok": True, "folder": str(ws)}))
+            self.assertEqual(self.reveal({"workspace": str(ws), "path": "a b"}), (200, {"ok": True, "folder": str(ws / "a b")}))
+            self.assertEqual(self.reveal({"workspace": str(ws), "path": "a b/Install, me.cmd"}), (200, {"ok": True, "folder": str(ws / "a b")}))
+        self.assertEqual([a[0].split('" ', 1)[1] for a, _ in started], [f'"{ws}"', f'"{ws / "a b"}"', f'/select,"{ws / "a b" / "Install, me.cmd"}"'])
+        for _, k in started:
+            self.assertEqual(Path(k["executable"]).name.lower(), "explorer.exe")
+            self.assertNotIn("shell", k)
+
+    def test_the_files_come_with_their_folder(self):
+        q = urllib.parse.urlencode({"workspace": str(self.ws)})
+        with urllib.request.urlopen(urllib.request.Request(f"{self.origin}/api/workspace/tree?{q}", headers={"X-Swarm-Owner": ui.SwarmHandler.owner_token}), timeout=20) as r:
+            self.assertEqual(json.loads(r.read())["folder"], str(self.ws.resolve()))
+
     def test_the_setup_answers(self):
         head = {"Origin": self.origin, "Content-Type": "application/json"}
         with mock.patch.object(ui, "_found", lambda: [{"id": "env:gemini", "kind": "key", "name": "Google Gemini", "provider": "gemini", "where": "GEMINI_API_KEY", "detail": ""}]), mock.patch.object(ui, "learn_models"):

@@ -411,6 +411,72 @@ class ChatTests(unittest.TestCase):
         self.assertIn("red", (projects / "timer-2" / "index.html").read_text(encoding="utf-8"))
         self.assertEqual(sorted(p.name for p in projects.iterdir()), ["timer", "timer-2"])
 
+    def test_an_undo_can_be_taken_back(self):
+        (self.ws / "old.txt").write_text("one red\n", encoding="utf-8")
+        c = self.talk({"do": "change", "text": "Done.", "files": [{"path": "sub/new file.cmd", "content": "echo hi\n"}], "patches": [{"path": "old.txt", "target": "red", "replacement": "blue"}]})
+        said = self.say(c, "change old.txt to blue and add a new file")
+        self.assertEqual(said["state"], "done", said["error"])
+        old, new = self.ws / "old.txt", self.ws / "sub" / "new file.cmd"
+        after = old.read_bytes(), new.read_bytes()
+        look = lambda: next(m for m in c.history(self.ws)["messages"] if m["id"] == said["id"])  # noqa: E731
+        with self.assertRaises(ValueError):
+            c.redo(self.ws, said["id"])
+        for _ in range(2):  # there and back, twice
+            c.undo(self.ws, said["id"])
+            self.assertEqual((old.read_text(encoding="utf-8"), new.exists(), look()["redo"], look()["undo"]), ("one red\n", False, True, False))
+            self.assertTrue(look()["undone"])
+            self.assertEqual(c.redo(self.ws, said["id"]), {"brought_back": ["old.txt", "sub/new file.cmd"]})
+            self.assertEqual((old.read_bytes(), new.read_bytes()), after)
+            self.assertEqual((look()["undone"], look()["undo"], "redo" in look()), (None, True, False))
+        c.undo(self.ws, said["id"])
+        new.write_text("mine", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "sub/new file.cmd is in the project again"):
+            c.redo(self.ws, said["id"])
+        self.assertEqual((old.read_text(encoding="utf-8"), new.read_text(encoding="utf-8")), ("one red\n", "mine"))
+        new.unlink()
+        old.write_text("one green\n", encoding="utf-8")
+        with self.assertRaisesRegex(RuntimeError, "old.txt changed after the undo"):
+            c.redo(self.ws, said["id"])
+        self.assertFalse(new.exists())
+        old.write_bytes((mission.BACKUPS_DIR / said["job"] / "old.txt").read_bytes())
+        real = mission.shutil.copy2
+
+        def full(src, dst):
+            if "_undone" in str(src):
+                Path(dst).write_bytes(b"half")
+                raise OSError("disk full")
+            return real(src, dst)
+        with mock.patch.object(mission.shutil, "copy2", full), self.assertRaisesRegex(RuntimeError, "nothing was brought back"):
+            c.redo(self.ws, said["id"])
+        self.assertEqual((old.read_text(encoding="utf-8"), new.exists()), ("one red\n", False))
+        self.runner.mission = mock.Mock(r={"workspace": str(self.ws), "status": "running", "chat": None})
+        with self.assertRaisesRegex(RuntimeError, "A build is working"):
+            c.redo(self.ws, said["id"])
+        self.runner.mission = None
+        (mission.BACKUPS_DIR / said["job"] / "_undone" / "old.txt").unlink()  # an undo from before 2.1.3 kept no copy
+        self.assertFalse(look()["redo"])
+        with self.assertRaisesRegex(ValueError, "were not kept"):
+            c.redo(self.ws, said["id"])
+        self.assertFalse(new.exists())
+
+    def test_a_project_from_the_general_chat_knows_how_it_began(self):
+        page = {"do": "change", "folder": "timer", "text": "Here is your timer.", "files": [{"path": "index.html", "content": "<h1>red</h1>\n"}]}
+        c = self.talk({"do": "answer", "text": "Hello."}, page)
+        self.general(c, "something else entirely")
+        seen, projects = self.general(c, "build me a timer for eggs")
+        made = engine.ROOT / seen["messages"][-1]["workspace"]
+        with mock.patch.object(chat, "PROJECTS_DIR", projects), mock.patch.object(chat, "GENERAL", chat.CHAT_DIR / "general"):
+            asked = {"id": "x", "text": "how do I open it?"}
+            about = c._about(made, asked, {}, room=0, shown=[])
+            self.assertIn("THIS PROJECT BEGAN IN THE GENERAL CHAT", about)
+            self.assertIn("Owner: build me a timer for eggs", about)
+            self.assertNotIn("something else entirely", about)
+            self.assertNotIn("took these changes back", about)
+            c.undo(chat.GENERAL, seen["messages"][-1]["id"])
+            for place in (made, chat.GENERAL):
+                self.assertIn("took these changes back with Undo. They are not in the project now: index.html", c._about(place, asked, {}, room=0, shown=[]))
+            self.assertNotIn("GENERAL CHAT. What was said", c._about(self.ws, asked, {}, room=0, shown=[]))
+
     def test_general_chat_builds_in_a_new_folder_after_a_yes(self):
         c = self.talk({**BUILD, "folder": "big timer"})
         seen, projects = self.general(c, "build me a big app")

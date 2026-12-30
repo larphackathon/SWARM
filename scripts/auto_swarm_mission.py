@@ -1633,6 +1633,9 @@ def revert(run_id: str, runs_dir: Path | None = None) -> dict[str, Any]:
             shutil.move(str(path), str(dst))
             moved.append(rel)
         elif (store / rel).is_file():
+            kept = store / "_undone" / rel  # the newer text, so that the owner can change their mind
+            kept.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(path, kept)
             shutil.copy2(store / rel, path)
             restored.append(rel)
         else:
@@ -1640,6 +1643,62 @@ def revert(run_id: str, runs_dir: Path | None = None) -> dict[str, Any]:
     r["reverted"] = {"at": iso_now(), "restored": restored, "set_aside": moved, "skipped": skipped}
     atomic_write_json(runs_dir / f"{run_id}.json", r)
     return r["reverted"]
+
+
+def _set_aside(r: dict[str, Any]) -> dict[str, tuple[Path, bool]] | None:
+    """What an undo took out: each file with its kept copy, and whether the file was new. None when a copy is missing or is not that text."""
+    gone, store, out = r.get("reverted") or {}, BACKUPS_DIR / str(r["id"]), {}
+    for name, new in (("set_aside", True), ("restored", False)):
+        for rel in gone.get(name) or []:
+            copy = store / ("_created" if new else "_undone") / rel
+            if not r["hashes"].get(rel) or _hash(copy) != r["hashes"][rel] or not new and not (store / rel).is_file():
+                return None
+            out[rel] = (copy, new)
+    return out or None
+
+
+def can_bring_back(run_id: str, runs_dir: Path) -> bool:
+    try:
+        return _set_aside(load_record(run_id, runs_dir)) is not None
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return False
+
+
+def bring_back(run_id: str, runs_dir: Path) -> list[str]:
+    """The mirror of revert: all files or none, and nothing that came after the undo is overwritten."""
+    r = load_record(run_id, runs_dir)
+    if engine._lock_is_active(engine.LOCKS_DIR / f"{run_id}.lock"):
+        raise ValueError("Stop the mission first.")
+    kept, ws, store = _set_aside(r), Path(r["workspace"]), BACKUPS_DIR / run_id
+    if not kept:
+        raise ValueError("The files of that answer were not kept, so they cannot be brought back.")
+    paths = {rel: engine.safe_rel_path(rel, ws) for rel in kept}
+    for rel, (_, new) in kept.items():
+        if new and paths[rel].exists():
+            raise RuntimeError(f"{rel} is in the project again, so nothing was brought back. Rename or remove that file first.")
+        if not new and _hash(paths[rel]) != _hash(store / rel):
+            raise RuntimeError(f"{rel} changed after the undo, so nothing was brought back.")
+    done: list[str] = []
+    try:
+        for rel, (copy, new) in kept.items():
+            paths[rel].parent.mkdir(parents=True, exist_ok=True)
+            if new:
+                with open(paths[rel], "xb") as f:  # x: never over a file that appeared just now
+                    done.append(rel)
+                    f.write(copy.read_bytes())
+            else:
+                done.append(rel)
+                shutil.copy2(copy, paths[rel])
+    except OSError as exc:
+        for rel in done:
+            if kept[rel][1]:
+                paths[rel].unlink(missing_ok=True)
+            else:
+                shutil.copy2(store / rel, paths[rel])
+        raise RuntimeError("Windows did not let SWARM write every file, so nothing was brought back.") from exc
+    r.pop("reverted")
+    atomic_write_json(runs_dir / f"{run_id}.json", r)
+    return sorted(kept)
 
 
 def main(argv: list[str] | None = None) -> int:

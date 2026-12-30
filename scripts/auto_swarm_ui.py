@@ -201,6 +201,38 @@ def _resolve_workspace(raw: str | None) -> Path:
     return target
 
 
+def _explorer(target: Path) -> None:
+    """Show a folder, or a file in its folder, in File Explorer. Nothing is opened or run: Explorer only gets the place to show."""
+    if os.name != "nt":
+        raise ValueError("Folders can be opened from here on Windows only.")
+    if '"' in str(target) or str(target).startswith("\\\\"):
+        raise ValueError("That place cannot be shown in File Explorer.")
+    import ctypes
+    room = ctypes.create_unicode_buffer(260)
+    ctypes.windll.kernel32.GetWindowsDirectoryW(room, 260)  # the real Windows folder, whatever the environment says
+    program = Path(room.value) / "explorer.exe"
+    if not room.value or not program.is_file():
+        raise ValueError("File Explorer was not found on this PC.")
+    what = f'"{target}"' if target.is_dir() else f'/select,"{target}"'
+    subprocess.Popen(f'"{program}" {what}', executable=str(program), cwd=room.value, close_fds=True)  # noqa: S603 - no shell; its exit code says nothing
+
+
+def reveal(workspace: Any, rel_path: str) -> dict[str, Any]:
+    """The owner's click on a project folder or on one file in it."""
+    if not str(workspace or "").strip():
+        raise ValueError("Choose a project first.")
+    ws = _resolve_workspace(str(workspace))
+    target = auto_swarm.safe_rel_path(rel_path, ws) if rel_path else ws
+    operator_mod._refuse_secret_path(target)
+    state = auto_swarm.STATE_DIR.resolve()
+    if target != ws and (target == state or state in target.parents and state / "workspaces" not in target.parents):
+        raise PermissionError("SWARM's private state cannot be opened here.")
+    if not target.exists():
+        raise FileNotFoundError("That file is not in the project folder any more." if rel_path else "That project folder is not there any more.")
+    _explorer(target)
+    return {"ok": True, "folder": str(target if target.is_dir() else target.parent)}
+
+
 def _rel_to_root(path: Path) -> str:
     try:
         return path.resolve().relative_to(ROOT).as_posix()
@@ -1398,7 +1430,7 @@ class SwarmHandler(BaseHTTPRequestHandler):
         if parsed.path == "/api/workspace/tree":
             try:
                 ws = _resolve_workspace((qs.get("workspace") or [""])[0])
-                self._send_json(200, {"workspace": _rel_to_root(ws), "tree": build_tree(ws)})
+                self._send_json(200, {"workspace": _rel_to_root(ws), "folder": str(ws), "tree": build_tree(ws)})
             except PermissionError as exc:
                 self._send_json(403, {"error": str(exc)})
             return
@@ -1795,14 +1827,16 @@ class SwarmHandler(BaseHTTPRequestHandler):
         """Missions, operator, memory, routing and credentials. Returns False when the path is not one of these."""
         op, path = operator_mod.OPERATOR, self.path
         text = lambda key, limit=4000: str(body.get(key) or "").strip()[:limit]  # noqa: E731
-        if path in ("/api/chat", "/api/chat/stop", "/api/chat/build", "/api/chat/undo"):
+        if path in ("/api/chat", "/api/chat/stop", "/api/chat/build", "/api/chat/undo", "/api/chat/redo"):
             ws = _chat_of(body.get("workspace"))
             out: Any = (CHAT.send(ws, text("text", chat.MAX_TEXT), text("build", 64) or None, text("ai", 80) or None, body.get("files")) if path == "/api/chat" else CHAT.stop(ws) if path.endswith("/stop")
-                        else CHAT.build(ws, text("id", 20)) if path.endswith("/build") else CHAT.undo(ws, text("id", 20)))
+                        else CHAT.build(ws, text("id", 20)) if path.endswith("/build") else CHAT.redo(ws, text("id", 20)) if path.endswith("/redo") else CHAT.undo(ws, text("id", 20)))
         elif path == "/api/chat/use":
             out = CHAT.use(_chat_of(body.get("workspace")), text("id", 80) or None)
         elif path == "/api/chat/check":
             out = CHAT.check(_chat_of(body.get("workspace")), text("ai", 80) or None, body.get("files"))
+        elif path == "/api/workspace/reveal":
+            out = reveal(body.get("workspace"), text("path", 1000))
         elif path == "/api/chat/files/remove":
             out = files.remove(text("id", 40))
         elif path == "/api/programs/check":
