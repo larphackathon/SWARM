@@ -511,7 +511,7 @@ class Routes(test_ide_server.ServerTests):
             self.assertEqual(self.reveal({"workspace": str(ws)}, owner=False)[0], 401)
             self.assertEqual(self.reveal({"workspace": str(ws)}, Origin="https://elsewhere.example")[0], 403)
             for bad in ({}, {"workspace": str(ws), "path": "../x"}, {"workspace": str(ws), "path": ".env"}, {"workspace": str(ws), "path": "C:/Windows/notepad.exe"},
-                        {"workspace": "C:/Windows"}, {"workspace": str(ui.ROOT), "path": ".auto-swarm"}, {"workspace": str(ui.ROOT), "path": ".auto-swarm/vault"}):
+                        {"workspace": ws.anchor}, {"workspace": str(ui.ROOT), "path": ".auto-swarm"}, {"workspace": str(ui.ROOT), "path": ".auto-swarm/vault"}):
                 code, said = self.reveal(bad)
                 self.assertEqual(code, 400, (bad, said))
             code, said = self.reveal({"workspace": str(ws), "path": "gone.txt"})
